@@ -1,4 +1,4 @@
-C51 COMPILER V9.60.0.0   MAIN                                                              12/13/2026 11:12:28 PAGE 1   
+C51 COMPILER V9.60.0.0   MAIN                                                              12/13/2026 19:31:14 PAGE 1   
 
 
 C51 COMPILER V9.60.0.0, COMPILATION OF MODULE MAIN
@@ -9,31 +9,34 @@ COMPILER INVOKED BY: C:\Keil_v5\C51\BIN\C51.EXE main.c COMPACT ROM(COMPACT) OPTI
 
 line level    source
 
-   1          // FM收音机整合: STC8G + RDA5807 + ST7567 128x64 LCD + WS2812
+   1          // FM收音机: STC8G + RDA5807 + ST7567 128x64 LCD + WS2812
    2          // 屏幕显示: 第1行 频率 (如 " 98.6MHz")
    3          //           第2行 音量 (如 "VOL:10/15")
    4          //           第3行 信号 (如 "SIG:087 *******")
-   5          // WS2812  : 50%亮度炫彩灯效(呼吸彩虹), 搜台时快速旋转
-   6          #include "rda5807.h"
+   5          // 按键    : 音量+/-, 搜台+/-, P5.4 开关机(按住只触发一次)
+   6          // EEPROM  : IAP保存频率/音量, 开机加载; 关机立即保存, 运行中变化2秒后自动保存
+   7          // WS2812  : 最低亮度炫彩灯效(呼吸彩虹), 搜台时快速旋转
+   8          #include "rda5807.h"
    1      =1  #ifndef _RAD5807_H_
    2      =1  #define _RDA5807_H_
    3      =1  
-   4      =1  void RDA5807N_SeekUp(void); //向上搜索
-   5      =1  void RDA5807N_SeekDown(void); //向下搜索
-   6      =1  void rda5807_init(void);
-   7      =1  
-   8      =1  unsigned int RDA5807_GetFreq(void);
-   9      =1  unsigned char RDA5807_GetVolume(void);
-  10      =1  unsigned char RDA5807_GetRSSI(void);  // 信号强度 0~127
-  11      =1  bit RDA5807_SeekBusy(void);           // 1=正在搜台
-  12      =1  
-  13      =1  void Key_Scan(void);          // 按键扫描(音量+/-, 搜台)
-  14      =1  void Delay(unsigned int ms);  // 毫秒延时 (@20MHz)
-  15      =1  
-  16      =1  void WS2812_Effect(bit seeking); // 炫彩灯效, 主循环每100ms调用一次
-  17      =1  
-  18      =1  #endif
-   7          #include "lcd.h"
+   4      =1  void rda5807_init(unsigned int freq_10x, unsigned char vol); // GPIO/I2C/上电/调谐
+   5      =1  void RDA5807N_PowerOn(void);        // 芯片上电(重新开机用)
+   6      =1  void RDA5807_Standby(void);         // 待机(关机)
+   7      =1  void RDA5807N_SeekUp(void);         //向上搜索
+   8      =1  void RDA5807N_SeekDown(void);       //向下搜索
+   9      =1  void RDA5807_SetFreq(unsigned int freq_10x);    // 760~1080 = 76.0~108.0MHz
+  10      =1  void RDA5807_SetVolume(unsigned char vol);      // 0~15
+  11      =1  
+  12      =1  unsigned int RDA5807_GetFreq(void);
+  13      =1  unsigned char RDA5807_GetVolume(void);
+  14      =1  unsigned char RDA5807_GetRSSI(void);  // 信号强度 0~127
+  15      =1  bit RDA5807_SeekBusy(void);           // 1=正在搜台
+  16      =1  
+  17      =1  void Delay(unsigned int ms);  // 毫秒延时 (@20MHz)
+  18      =1  
+  19      =1  #endif
+   9          #include "lcd.h"
    1      =1  #ifndef _LCD_H_
    2      =1  #define _LCD_H_
    3      =1  void Display_Chars(unsigned char x,y,unsigned char *ch,bit b);
@@ -41,582 +44,1126 @@ line level    source
    5      =1  void ST7567_Init(void);
    6      =1  void LCD_Clear(); 
    7      =1  #endif
-   8          
-   9          void main()
-  10          {
-  11   1          unsigned int  freq;             // 频率x10: 875~1080 (87.5~108.0MHz)
-  12   1          unsigned char vol;              // 音量 0~15
-  13   1          unsigned char rssi;             // 信号强度 0~127
-  14   1          unsigned char n, i;
-  15   1          unsigned int  last_freq = 0xFFFF; // 上次显示值(变化才刷新, 避免闪烁)
-  16   1          unsigned char last_vol  = 0xFF;
-  17   1          unsigned char last_rssi = 0xFF;
-  18   1          unsigned char buf[17];
-  19   1      
-  20   1          LCD_GPIO_Init();
-  21   1          ST7567_Init();
-  22   1          LCD_Clear();
-  23   1      
-  24   1          rda5807_init();   // 收音机上电+自动搜台
-  25   1      
-  26   1          while (1)
-  27   1          {
-  28   2              Key_Scan();                   // 按键: 音量+/-, 搜台
-C51 COMPILER V9.60.0.0   MAIN                                                              12/13/2026 11:12:28 PAGE 2   
+  10          #include "keys.h"
+   1      =1  #ifndef _KEYS_H_
+   2      =1  #define _KEYS_H_
+   3      =1  
+   4      =1  // 按键事件码 (Key_Scan返回值)
+   5      =1  #define KEY_EVT_NONE      0
+   6      =1  #define KEY_EVT_VOL_UP    1
+   7      =1  #define KEY_EVT_VOL_DOWN  2
+   8      =1  #define KEY_EVT_SEEK_UP   3
+   9      =1  #define KEY_EVT_SEEK_DN   4
+  10      =1  #define KEY_EVT_POWER     5  // P5.4 开关机键
+  11      =1  
+  12      =1  void Keys_Init(void);         // 按键IO初始化: 使能内部上拉
+  13      =1  unsigned char Key_Scan(void); // 非阻塞扫描, 主循环约100ms调用一次, 按住连发
+  14      =1  
+  15      =1  #endif
+  11          #include "ws2812.h"
+   1      =1  #ifndef _WS2812_H_
+C51 COMPILER V9.60.0.0   MAIN                                                              12/13/2026 19:31:14 PAGE 2   
 
-  29   2      
-  30   2              freq = RDA5807_GetFreq();     // 读寄存器0x0A
-  31   2              vol  = RDA5807_GetVolume();   // 读寄存器0x05
-  32   2              rssi = RDA5807_GetRSSI();     // 读寄存器0x0B
-  33   2      
-  34   2              if (freq != last_freq)        // 频率变化才重画
-  35   2              {
-  36   3                  last_freq = freq;
-  37   3                  i = 0;
-  38   3                  if (freq / 10 >= 100) buf[i++] = freq / 1000 + '0'; // 固定宽度
-  39   3                  else                  buf[i++] = ' ';
-  40   3                  buf[i++] = freq / 100 % 10 + '0';
-  41   3                  buf[i++] = freq / 10 % 10 + '0';
-  42   3                  buf[i++] = '.';
-  43   3                  buf[i++] = freq % 10 + '0';
-  44   3                  buf[i++] = 'M';
-  45   3                  buf[i++] = 'H';
-  46   3                  buf[i++] = 'z';
-  47   3                  buf[i]   = '\0';
-  48   3                  Display_Chars(0, 0, buf, 0);
-  49   3              }
-  50   2      
-  51   2              if (vol != last_vol)          // 音量变化才重画
-  52   2              {
-  53   3                  last_vol = vol;
-  54   3                  buf[0] = 'V';
-  55   3                  buf[1] = 'O';
-  56   3                  buf[2] = 'L';
-  57   3                  buf[3] = ':';
-  58   3                  buf[4] = vol / 10 + '0';
-  59   3                  buf[5] = vol % 10 + '0';
-  60   3                  buf[6] = '/';
-  61   3                  buf[7] = '1';
-  62   3                  buf[8] = '5';
-  63   3                  buf[9] = '\0';
-  64   3                  Display_Chars(0, 2, buf, 0);
-  65   3              }
-  66   2      
-  67   2              if (rssi != last_rssi)        // 信号变化才重画
-  68   2              {
-  69   3                  last_rssi = rssi;
-  70   3                  buf[0] = 'S';
-  71   3                  buf[1] = 'I';
-  72   3                  buf[2] = 'G';
-  73   3                  buf[3] = ':';
-  74   3                  buf[4] = rssi / 100 + '0';
-  75   3                  buf[5] = rssi / 10 % 10 + '0';
-  76   3                  buf[6] = rssi % 10 + '0';
-  77   3                  buf[7] = ' ';
-  78   3                  n = rssi / 16;            // 0~7 格信号条
-  79   3                  for (i = 8; i < 16; i++) buf[i] = (i - 8 < n) ? '*' : ' ';
-  80   3                  buf[16] = '\0';
-  81   3                  Display_Chars(0, 4, buf, 0);
-  82   3              }
-  83   2      
-  84   2              // WS2812炫彩灯效: 搜台时快速转彩, 平时呼吸彩虹
-  85   2              WS2812_Effect(RDA5807_SeekBusy());
-  86   2      
-  87   2              Delay(100);                   // 100ms轮询一次
-  88   2          }
-  89   1      }
-C51 COMPILER V9.60.0.0   MAIN                                                              12/13/2026 11:12:28 PAGE 3   
+   2      =1  #define _WS2812_H_
+   3      =1  
+   4      =1  void WS2812_SetRGB(unsigned char r, unsigned char g, unsigned char b); // 直接设置颜色
+   5      =1  void WS2812_Off(void);           // 熄灭
+   6      =1  void WS2812_Effect(bit seeking); // 炫彩灯效, 主循环每100ms调用一次
+   7      =1  
+   8      =1  #endif
+  12          #include "eeprom.h"
+   1      =1  #ifndef _EEPROM_H_
+   2      =1  #define _EEPROM_H_
+   3      =1  
+   4      =1  bit EEPROM_Load(unsigned int *freq, unsigned char *vol);       // 读取保存的频率/音量, 0=无效(�
+             -��次开机)
+   5      =1  void EEPROM_Save(unsigned int freq, unsigned char vol);        // 保存频率/音量到IAP EEPROM
+   6      =1  
+   7      =1  #endif
+  13          
+  14          #define FREQ_DEFAULT 986  // 默认频率 98.6MHz
+  15          #define VOL_DEFAULT  10
+  16          
+  17          // 开机画面
+  18          static void Splash(void)
+  19          {
+  20   1          LCD_Clear();
+  21   1          Display_Chars(32, 2, "FM RADIO", 0);
+  22   1      }
+  23          
+  24          void main()
+  25          {
+  26   1          unsigned int  freq;             // 频率x10: 875~1080 (87.5~108.0MHz)
+  27   1          unsigned char vol;              // 音量 0~15
+  28   1          unsigned char rssi;             // 信号强度 0~127
+  29   1          unsigned char n, i;
+  30   1          unsigned int  last_freq = 0xFFFF; // 上次显示值(变化才刷新, 避免闪烁)
+  31   1          unsigned char last_vol  = 0xFF;
+  32   1          unsigned char last_rssi = 0xFF;
+  33   1          unsigned char buf[17];
+  34   1          unsigned char power    = 0;     // 0=关机 1=开机
+  35   1          unsigned char save_cnt = 0;     // EEPROM自动保存延时计数(单位100ms)
+  36   1          unsigned int  saved_freq;
+  37   1          unsigned char saved_vol;
+  38   1          unsigned char ev;
+  39   1      
+  40   1          LCD_GPIO_Init();
+  41   1          ST7567_Init();
+  42   1          Keys_Init();                    // 按键上拉使能
+  43   1          Splash();                       // 开机画面
+  44   1          Delay(600);
+  45   1          LCD_Clear();
+  46   1      
+  47   1          // 从EEPROM加载上次状态, 无效(首次上电)则用默认值
+  48   1          freq = FREQ_DEFAULT;
+  49   1          vol  = VOL_DEFAULT;
+  50   1          EEPROM_Load(&freq, &vol);
+  51   1          if (vol > 15) vol = VOL_DEFAULT;
+  52   1          if (freq < 760 || freq > 1080) freq = FREQ_DEFAULT;
+  53   1          saved_freq = freq;
+  54   1          saved_vol  = vol;
+  55   1      
+  56   1          rda5807_init(freq, vol);        // 收音机上电, 直接调谐到保存的频率
+  57   1      
+  58   1          power = 1;                      // 上电默认开机
+C51 COMPILER V9.60.0.0   MAIN                                                              12/13/2026 19:31:14 PAGE 3   
+
+  59   1      
+  60   1          while (1)
+  61   1          {
+  62   2              ev = Key_Scan();
+  63   2      
+  64   2              if (power)                  // ============ 开机状态 ============
+  65   2              {
+  66   3                  switch (ev)
+  67   3                  {
+  68   4                  case KEY_EVT_VOL_UP:   if (vol < 15) { vol++; RDA5807_SetVolume(vol); } break;
+  69   4                  case KEY_EVT_VOL_DOWN: if (vol > 0)  { vol--; RDA5807_SetVolume(vol); } break;
+  70   4                  case KEY_EVT_SEEK_UP:  RDA5807N_SeekUp();   break;
+  71   4                  case KEY_EVT_SEEK_DN:  RDA5807N_SeekDown(); break;
+  72   4                  case KEY_EVT_POWER:    // 关机: 保存状态后待机
+  73   4                      if (freq != saved_freq || vol != saved_vol)
+  74   4                      {
+  75   5                          EEPROM_Save(freq, vol);
+  76   5                          saved_freq = freq; saved_vol = vol;
+  77   5                      }
+  78   4                      RDA5807_Standby();
+  79   4                      WS2812_Off();
+  80   4                      LCD_Clear();
+  81   4                      last_freq = 0xFFFF; last_vol = 0xFF; last_rssi = 0xFF;
+  82   4                      power = 0;
+  83   4                      break;
+  84   4                  default: break;
+  85   4                  }
+  86   3      
+  87   3                  if (power)              // 关机键按下后跳过本轮显示刷新
+  88   3                  {
+  89   4                      freq = RDA5807_GetFreq();     // 读寄存器0x0A
+  90   4                      vol  = RDA5807_GetVolume();   // 读寄存器0x05
+  91   4                      rssi = RDA5807_GetRSSI();     // 读寄存器0x0B
+  92   4      
+  93   4                      // 调谐未稳定时读数无效(会得到76.0~108.0之外的值), 按未变化处理, �
+             -�免显示/保存垃圾值
+  94   4                      if (freq < 760 || freq > 1080) freq = saved_freq;
+  95   4      
+  96   4                      if (freq != last_freq)        // 频率变化才重画
+  97   4                      {
+  98   5                          last_freq = freq;
+  99   5                          i = 0;
+ 100   5                          if (freq / 10 >= 100) buf[i++] = freq / 1000 + '0'; // 固定宽度
+ 101   5                          else                  buf[i++] = ' ';
+ 102   5                          buf[i++] = freq / 100 % 10 + '0';
+ 103   5                          buf[i++] = freq / 10 % 10 + '0';
+ 104   5                          buf[i++] = '.';
+ 105   5                          buf[i++] = freq % 10 + '0';
+ 106   5                          buf[i++] = 'M';
+ 107   5                          buf[i++] = 'H';
+ 108   5                          buf[i++] = 'z';
+ 109   5                          buf[i]   = '\0';
+ 110   5                          Display_Chars(0, 0, buf, 0);
+ 111   5                      }
+ 112   4      
+ 113   4                      if (vol != last_vol)          // 音量变化才重画
+ 114   4                      {
+ 115   5                          last_vol = vol;
+ 116   5                          buf[0] = 'V';
+ 117   5                          buf[1] = 'O';
+ 118   5                          buf[2] = 'L';
+ 119   5                          buf[3] = ':';
+C51 COMPILER V9.60.0.0   MAIN                                                              12/13/2026 19:31:14 PAGE 4   
+
+ 120   5                          buf[4] = vol / 10 + '0';
+ 121   5                          buf[5] = vol % 10 + '0';
+ 122   5                          buf[6] = '/';
+ 123   5                          buf[7] = '1';
+ 124   5                          buf[8] = '5';
+ 125   5                          buf[9] = '\0';
+ 126   5                          Display_Chars(0, 2, buf, 0);
+ 127   5                      }
+ 128   4      
+ 129   4                      if (rssi != last_rssi)        // 信号变化才重画
+ 130   4                      {
+ 131   5                          last_rssi = rssi;
+ 132   5                          buf[0] = 'S';
+ 133   5                          buf[1] = 'I';
+ 134   5                          buf[2] = 'G';
+ 135   5                          buf[3] = ':';
+ 136   5                          buf[4] = rssi / 100 + '0';
+ 137   5                          buf[5] = rssi / 10 % 10 + '0';
+ 138   5                          buf[6] = rssi % 10 + '0';
+ 139   5                          buf[7] = ' ';
+ 140   5                          n = rssi / 16;            // 0~7 格信号条
+ 141   5                          for (i = 8; i < 16; i++) buf[i] = (i - 8 < n) ? '*' : ' ';
+ 142   5                          buf[16] = '\0';
+ 143   5                          Display_Chars(0, 4, buf, 0);
+ 144   5                      }
+ 145   4      
+ 146   4                      // WS2812炫彩灯效: 搜台时快速转彩, 平时呼吸彩虹
+ 147   4                      WS2812_Effect(RDA5807_SeekBusy());
+ 148   4      
+ 149   4                      // 频率/音量变化并稳定2秒后自动保存到EEPROM
+ 150   4                      if (freq != saved_freq || vol != saved_vol)
+ 151   4                      {
+ 152   5                          if (++save_cnt >= 20)
+ 153   5                          {
+ 154   6                              EEPROM_Save(freq, vol);
+ 155   6                              saved_freq = freq;
+ 156   6                              saved_vol  = vol;
+ 157   6                              save_cnt   = 0;
+ 158   6                          }
+ 159   5                      }
+ 160   4                      else save_cnt = 0;
+ 161   4                  }
+ 162   3              }
+ 163   2              else                        // ============ 关机状态 ============
+ 164   2              {
+ 165   3                  if (ev == KEY_EVT_POWER) // 开机
+ 166   3                  {
+ 167   4                      power = 1;
+ 168   4                      RDA5807N_PowerOn();
+ 169   4                      Delay(60);
+ 170   4                      RDA5807_SetFreq(freq);
+ 171   4                      RDA5807_SetVolume(vol);
+ 172   4                      last_freq = 0xFFFF; last_vol = 0xFF; last_rssi = 0xFF; // 强制重画
+ 173   4                  }
+ 174   3              }
+ 175   2      
+ 176   2              Delay(100);                 // 100ms轮询一次
+ 177   2          }
+ 178   1      }
+C51 COMPILER V9.60.0.0   MAIN                                                              12/13/2026 19:31:14 PAGE 5   
 
 ASSEMBLY LISTING OF GENERATED OBJECT CODE
 
 
+             ; FUNCTION Splash (BEGIN)
+                                           ; SOURCE LINE # 18
+                                           ; SOURCE LINE # 19
+                                           ; SOURCE LINE # 20
+0000 120000      E     LCALL   LCD_Clear
+                                           ; SOURCE LINE # 21
+0003 7BFF              MOV     R3,#0FFH
+0005 7A00        R     MOV     R2,#HIGH ?SC_0
+0007 7900        R     MOV     R1,#LOW ?SC_0
+0009 C200        E     CLR     ?_Display_Chars?BIT
+000B 7D02              MOV     R5,#02H
+000D 7C00              MOV     R4,#00H
+000F 7F20              MOV     R7,#020H
+0011 120000      E     LCALL   _Display_Chars
+                                           ; SOURCE LINE # 22
+0014 22                RET     
+             ; FUNCTION Splash (END)
+
              ; FUNCTION main (BEGIN)
-                                           ; SOURCE LINE # 9
-                                           ; SOURCE LINE # 10
-                                           ; SOURCE LINE # 15
+                                           ; SOURCE LINE # 24
+                                           ; SOURCE LINE # 25
+                                           ; SOURCE LINE # 30
 0000 74FF              MOV     A,#0FFH
 0002 7800        R     MOV     R0,#LOW last_freq
 0004 F2                MOVX    @R0,A
 0005 08                INC     R0
 0006 F2                MOVX    @R0,A
-                                           ; SOURCE LINE # 16
+                                           ; SOURCE LINE # 31
 0007 08                INC     R0
 0008 F2                MOVX    @R0,A
-                                           ; SOURCE LINE # 17
+                                           ; SOURCE LINE # 32
 0009 08                INC     R0
 000A F2                MOVX    @R0,A
-                                           ; SOURCE LINE # 20
-000B 120000      E     LCALL   LCD_GPIO_Init
-                                           ; SOURCE LINE # 21
-000E 120000      E     LCALL   ST7567_Init
-                                           ; SOURCE LINE # 22
-0011 120000      E     LCALL   LCD_Clear
-                                           ; SOURCE LINE # 24
-0014 120000      E     LCALL   rda5807_init
-0017         ?C0001:
-                                           ; SOURCE LINE # 26
-                                           ; SOURCE LINE # 27
-                                           ; SOURCE LINE # 28
-0017 120000      E     LCALL   Key_Scan
-                                           ; SOURCE LINE # 30
-001A 120000      E     LCALL   RDA5807_GetFreq
-001D 7800        R     MOV     R0,#LOW freq
-001F EE                MOV     A,R6
-0020 F2                MOVX    @R0,A
-0021 08                INC     R0
-0022 EF                MOV     A,R7
-0023 F2                MOVX    @R0,A
-                                           ; SOURCE LINE # 31
-0024 120000      E     LCALL   RDA5807_GetVolume
-0027 7800        R     MOV     R0,#LOW vol
-0029 EF                MOV     A,R7
-002A F2                MOVX    @R0,A
-                                           ; SOURCE LINE # 32
-002B 120000      E     LCALL   RDA5807_GetRSSI
-002E 7800        R     MOV     R0,#LOW rssi
-0030 EF                MOV     A,R7
-0031 F2                MOVX    @R0,A
                                            ; SOURCE LINE # 34
-0032 7800        R     MOV     R0,#LOW last_freq
-0034 E2                MOVX    A,@R0
-0035 FC                MOV     R4,A
-0036 08                INC     R0
-0037 E2                MOVX    A,@R0
-0038 FD                MOV     R5,A
-0039 7800        R     MOV     R0,#LOW freq
-003B E2                MOVX    A,@R0
-003C FA                MOV     R2,A
-003D 08                INC     R0
-003E E2                MOVX    A,@R0
-003F FB                MOV     R3,A
-C51 COMPILER V9.60.0.0   MAIN                                                              12/13/2026 11:12:28 PAGE 4   
-
-0040 6D                XRL     A,R5
-0041 7002              JNZ     ?C0014
-0043 EA                MOV     A,R2
-0044 6C                XRL     A,R4
-0045         ?C0014:
-0045 7002              JNZ     $ + 4H
-0047 0100        R     AJMP    ?C0003
+000B E4                CLR     A
+000C 7800        R     MOV     R0,#LOW power
+000E F2                MOVX    @R0,A
                                            ; SOURCE LINE # 35
-                                           ; SOURCE LINE # 36
-0049 18                DEC     R0
-004A E2                MOVX    A,@R0
-004B FE                MOV     R6,A
-004C 08                INC     R0
-004D E2                MOVX    A,@R0
-004E FF                MOV     R7,A
-004F 7800        R     MOV     R0,#LOW last_freq
-0051 EE                MOV     A,R6
-0052 F2                MOVX    @R0,A
-0053 08                INC     R0
-0054 EF                MOV     A,R7
-0055 F2                MOVX    @R0,A
-                                           ; SOURCE LINE # 37
-0056 E4                CLR     A
-0057 7800        R     MOV     R0,#LOW i
-0059 F2                MOVX    @R0,A
-                                           ; SOURCE LINE # 38
-005A FC                MOV     R4,A
-005B 7D0A              MOV     R5,#0AH
-005D 120000      E     LCALL   ?C?UIDIV
-0060 C3                CLR     C
-0061 EF                MOV     A,R7
-0062 9464              SUBB    A,#064H
-0064 EE                MOV     A,R6
-0065 9400              SUBB    A,#00H
-0067 401D              JC      ?C0004
-0069 7C03              MOV     R4,#03H
-006B 7DE8              MOV     R5,#0E8H
-006D AF03              MOV     R7,AR3
-006F AE02              MOV     R6,AR2
-0071 120000      E     LCALL   ?C?UIDIV
-0074 EF                MOV     A,R7
-0075 2430              ADD     A,#030H
-0077 FF                MOV     R7,A
-0078 7800        R     MOV     R0,#LOW i
-007A E2                MOVX    A,@R0
-007B FE                MOV     R6,A
-007C 04                INC     A
-007D F2                MOVX    @R0,A
-007E 7400        R     MOV     A,#LOW buf
-0080 2E                ADD     A,R6
-0081 F8                MOV     R0,A
+000F 08                INC     R0
+0010 F2                MOVX    @R0,A
+                                           ; SOURCE LINE # 40
+0011 120000      E     LCALL   LCD_GPIO_Init
+                                           ; SOURCE LINE # 41
+0014 120000      E     LCALL   ST7567_Init
+                                           ; SOURCE LINE # 42
+0017 120000      E     LCALL   Keys_Init
+                                           ; SOURCE LINE # 43
+001A 120000      R     LCALL   Splash
+                                           ; SOURCE LINE # 44
+001D 7F58              MOV     R7,#058H
+001F 7E02              MOV     R6,#02H
+0021 120000      E     LCALL   _Delay
+                                           ; SOURCE LINE # 45
+0024 120000      E     LCALL   LCD_Clear
+                                           ; SOURCE LINE # 48
+0027 7800        R     MOV     R0,#LOW freq
+0029 7403              MOV     A,#03H
+002B F2                MOVX    @R0,A
+002C 08                INC     R0
+C51 COMPILER V9.60.0.0   MAIN                                                              12/13/2026 19:31:14 PAGE 6   
+
+002D 74DA              MOV     A,#0DAH
+002F F2                MOVX    @R0,A
+                                           ; SOURCE LINE # 49
+0030 08                INC     R0
+0031 740A              MOV     A,#0AH
+0033 F2                MOVX    @R0,A
+                                           ; SOURCE LINE # 50
+0034 7BFE              MOV     R3,#0FEH
+0036 7A00        R     MOV     R2,#HIGH vol
+0038 7900        R     MOV     R1,#LOW vol
+003A 7800        E     MOV     R0,#LOW ?_EEPROM_Load?BYTE+03H
+003C 120000      E     LCALL   ?C?PSTPDATA
+003F 7A00        R     MOV     R2,#HIGH freq
+0041 7900        R     MOV     R1,#LOW freq
+0043 120000      E     LCALL   _EEPROM_Load
+                                           ; SOURCE LINE # 51
+0046 7800        R     MOV     R0,#LOW vol
+0048 E2                MOVX    A,@R0
+0049 D3                SETB    C
+004A 940F              SUBB    A,#0FH
+004C 7480              MOV     A,#080H
+004E 9480              SUBB    A,#080H
+0050 4003              JC      ?C0002
+0052 740A              MOV     A,#0AH
+0054 F2                MOVX    @R0,A
+0055         ?C0002:
+                                           ; SOURCE LINE # 52
+0055 7800        R     MOV     R0,#LOW freq
+0057 E2                MOVX    A,@R0
+0058 FE                MOV     R6,A
+0059 08                INC     R0
+005A E2                MOVX    A,@R0
+005B FF                MOV     R7,A
+005C C3                CLR     C
+005D 94F8              SUBB    A,#0F8H
+005F EE                MOV     A,R6
+0060 9402              SUBB    A,#02H
+0062 4009              JC      ?C0004
+0064 D3                SETB    C
+0065 EF                MOV     A,R7
+0066 9438              SUBB    A,#038H
+0068 EE                MOV     A,R6
+0069 9404              SUBB    A,#04H
+006B 4009              JC      ?C0003
+006D         ?C0004:
+006D 7800        R     MOV     R0,#LOW freq
+006F 7403              MOV     A,#03H
+0071 F2                MOVX    @R0,A
+0072 08                INC     R0
+0073 74DA              MOV     A,#0DAH
+0075 F2                MOVX    @R0,A
+0076         ?C0003:
+                                           ; SOURCE LINE # 53
+0076 7800        R     MOV     R0,#LOW freq
+0078 E2                MOVX    A,@R0
+0079 FE                MOV     R6,A
+007A 08                INC     R0
+007B E2                MOVX    A,@R0
+007C FF                MOV     R7,A
+007D 7800        R     MOV     R0,#LOW saved_freq
+007F EE                MOV     A,R6
+0080 F2                MOVX    @R0,A
+C51 COMPILER V9.60.0.0   MAIN                                                              12/13/2026 19:31:14 PAGE 7   
+
+0081 08                INC     R0
 0082 EF                MOV     A,R7
 0083 F2                MOVX    @R0,A
-0084 800D              SJMP    ?C0005
-0086         ?C0004:
-                                           ; SOURCE LINE # 39
-0086 7800        R     MOV     R0,#LOW i
-0088 E2                MOVX    A,@R0
-0089 FF                MOV     R7,A
-008A 04                INC     A
-008B F2                MOVX    @R0,A
-008C 7400        R     MOV     A,#LOW buf
-C51 COMPILER V9.60.0.0   MAIN                                                              12/13/2026 11:12:28 PAGE 5   
-
-008E 2F                ADD     A,R7
-008F F8                MOV     R0,A
-0090 7420              MOV     A,#020H
+                                           ; SOURCE LINE # 54
+0084 7800        R     MOV     R0,#LOW vol
+0086 E2                MOVX    A,@R0
+0087 FD                MOV     R5,A
+0088 7800        R     MOV     R0,#LOW saved_vol
+008A F2                MOVX    @R0,A
+                                           ; SOURCE LINE # 56
+008B 120000      E     LCALL   _rda5807_init
+                                           ; SOURCE LINE # 58
+008E 7800        R     MOV     R0,#LOW power
+0090 7401              MOV     A,#01H
 0092 F2                MOVX    @R0,A
 0093         ?C0005:
-                                           ; SOURCE LINE # 40
-0093 7800        R     MOV     R0,#LOW freq
-0095 E2                MOVX    A,@R0
-0096 FA                MOV     R2,A
-0097 08                INC     R0
-0098 E2                MOVX    A,@R0
-0099 FB                MOV     R3,A
-009A 7C00              MOV     R4,#00H
-009C 7D64              MOV     R5,#064H
-009E FF                MOV     R7,A
-009F AE02              MOV     R6,AR2
-00A1 120000      E     LCALL   ?C?UIDIV
-00A4 7C00              MOV     R4,#00H
-00A6 7D0A              MOV     R5,#0AH
-00A8 120000      E     LCALL   ?C?UIDIV
-00AB ED                MOV     A,R5
-00AC 2430              ADD     A,#030H
-00AE FF                MOV     R7,A
-00AF 7800        R     MOV     R0,#LOW i
-00B1 E2                MOVX    A,@R0
-00B2 FE                MOV     R6,A
-00B3 04                INC     A
-00B4 F2                MOVX    @R0,A
-00B5 7400        R     MOV     A,#LOW buf
-00B7 2E                ADD     A,R6
-00B8 F8                MOV     R0,A
-00B9 EF                MOV     A,R7
-00BA F2                MOVX    @R0,A
-                                           ; SOURCE LINE # 41
-00BB 7C00              MOV     R4,#00H
-00BD 7D0A              MOV     R5,#0AH
-00BF AF03              MOV     R7,AR3
-00C1 AE02              MOV     R6,AR2
-00C3 120000      E     LCALL   ?C?UIDIV
-00C6 7C00              MOV     R4,#00H
-00C8 7D0A              MOV     R5,#0AH
-00CA 120000      E     LCALL   ?C?UIDIV
-00CD ED                MOV     A,R5
-00CE 2430              ADD     A,#030H
-00D0 FF                MOV     R7,A
-00D1 7800        R     MOV     R0,#LOW i
-00D3 E2                MOVX    A,@R0
-00D4 FE                MOV     R6,A
-00D5 04                INC     A
-00D6 F2                MOVX    @R0,A
-00D7 7400        R     MOV     A,#LOW buf
-00D9 2E                ADD     A,R6
-00DA F8                MOV     R0,A
-00DB EF                MOV     A,R7
-00DC F2                MOVX    @R0,A
-                                           ; SOURCE LINE # 42
-00DD 7800        R     MOV     R0,#LOW i
-00DF E2                MOVX    A,@R0
-00E0 FF                MOV     R7,A
-00E1 04                INC     A
-00E2 F2                MOVX    @R0,A
-00E3 7400        R     MOV     A,#LOW buf
-C51 COMPILER V9.60.0.0   MAIN                                                              12/13/2026 11:12:28 PAGE 6   
-
-00E5 2F                ADD     A,R7
-00E6 F8                MOV     R0,A
-00E7 742E              MOV     A,#02EH
-00E9 F2                MOVX    @R0,A
-                                           ; SOURCE LINE # 43
-00EA 7800        R     MOV     R0,#LOW freq
-00EC E2                MOVX    A,@R0
-00ED FE                MOV     R6,A
-00EE 08                INC     R0
-00EF E2                MOVX    A,@R0
-00F0 FF                MOV     R7,A
-00F1 7C00              MOV     R4,#00H
-00F3 7D0A              MOV     R5,#0AH
-00F5 120000      E     LCALL   ?C?UIDIV
-00F8 ED                MOV     A,R5
-00F9 2430              ADD     A,#030H
-00FB FF                MOV     R7,A
-00FC 7800        R     MOV     R0,#LOW i
-00FE E2                MOVX    A,@R0
-00FF FE                MOV     R6,A
-0100 04                INC     A
-0101 F2                MOVX    @R0,A
-0102 7400        R     MOV     A,#LOW buf
-0104 2E                ADD     A,R6
-0105 F8                MOV     R0,A
-0106 EF                MOV     A,R7
-0107 F2                MOVX    @R0,A
-                                           ; SOURCE LINE # 44
-0108 7800        R     MOV     R0,#LOW i
-010A E2                MOVX    A,@R0
-010B FF                MOV     R7,A
-010C 04                INC     A
-010D F2                MOVX    @R0,A
-010E 7400        R     MOV     A,#LOW buf
-0110 2F                ADD     A,R7
-0111 F8                MOV     R0,A
-0112 744D              MOV     A,#04DH
-0114 F2                MOVX    @R0,A
-                                           ; SOURCE LINE # 45
-0115 7800        R     MOV     R0,#LOW i
-0117 E2                MOVX    A,@R0
-0118 FF                MOV     R7,A
-0119 04                INC     A
-011A F2                MOVX    @R0,A
-011B 7400        R     MOV     A,#LOW buf
-011D 2F                ADD     A,R7
-011E F8                MOV     R0,A
-011F 7448              MOV     A,#048H
-0121 F2                MOVX    @R0,A
-                                           ; SOURCE LINE # 46
-0122 7800        R     MOV     R0,#LOW i
-0124 E2                MOVX    A,@R0
-0125 FF                MOV     R7,A
-0126 04                INC     A
-0127 F2                MOVX    @R0,A
-0128 7400        R     MOV     A,#LOW buf
-012A 2F                ADD     A,R7
-012B F8                MOV     R0,A
-012C 747A              MOV     A,#07AH
-012E F2                MOVX    @R0,A
-                                           ; SOURCE LINE # 47
-012F 7800        R     MOV     R0,#LOW i
-C51 COMPILER V9.60.0.0   MAIN                                                              12/13/2026 11:12:28 PAGE 7   
-
-0131 E2                MOVX    A,@R0
-0132 2400        R     ADD     A,#LOW buf
-0134 F8                MOV     R0,A
-0135 E4                CLR     A
-0136 F2                MOVX    @R0,A
-                                           ; SOURCE LINE # 48
-0137 7BFE              MOV     R3,#0FEH
-0139 7A00        R     MOV     R2,#HIGH buf
-013B 7900        R     MOV     R1,#LOW buf
-013D C200        E     CLR     ?_Display_Chars?BIT
-013F FD                MOV     R5,A
-0140 FC                MOV     R4,A
-0141 FF                MOV     R7,A
-0142 120000      E     LCALL   _Display_Chars
-                                           ; SOURCE LINE # 49
-0145         ?C0003:
-                                           ; SOURCE LINE # 51
-0145 7800        R     MOV     R0,#LOW last_vol
-0147 E2                MOVX    A,@R0
-0148 FF                MOV     R7,A
-0149 7800        R     MOV     R0,#LOW vol
-014B E2                MOVX    A,@R0
-014C FE                MOV     R6,A
-014D 6F                XRL     A,R7
-014E 6048              JZ      ?C0006
-                                           ; SOURCE LINE # 52
-                                           ; SOURCE LINE # 53
-0150 E2                MOVX    A,@R0
-0151 FF                MOV     R7,A
-0152 7800        R     MOV     R0,#LOW last_vol
-0154 F2                MOVX    @R0,A
-                                           ; SOURCE LINE # 54
-0155 7800        R     MOV     R0,#LOW buf
-0157 7456              MOV     A,#056H
-0159 F2                MOVX    @R0,A
-                                           ; SOURCE LINE # 55
-015A 08                INC     R0
-015B 744F              MOV     A,#04FH
-015D F2                MOVX    @R0,A
-                                           ; SOURCE LINE # 56
-015E 08                INC     R0
-015F 744C              MOV     A,#04CH
-0161 F2                MOVX    @R0,A
-                                           ; SOURCE LINE # 57
-0162 08                INC     R0
-0163 743A              MOV     A,#03AH
-0165 F2                MOVX    @R0,A
-                                           ; SOURCE LINE # 58
-0166 EF                MOV     A,R7
-0167 75F00A            MOV     B,#0AH
-016A 84                DIV     AB
-016B 2430              ADD     A,#030H
-016D 08                INC     R0
-016E F2                MOVX    @R0,A
-                                           ; SOURCE LINE # 59
-016F EE                MOV     A,R6
-0170 75F00A            MOV     B,#0AH
-0173 84                DIV     AB
-0174 E5F0              MOV     A,B
-0176 2430              ADD     A,#030H
-0178 08                INC     R0
-0179 F2                MOVX    @R0,A
-C51 COMPILER V9.60.0.0   MAIN                                                              12/13/2026 11:12:28 PAGE 8   
-
                                            ; SOURCE LINE # 60
-017A 08                INC     R0
-017B 742F              MOV     A,#02FH
-017D F2                MOVX    @R0,A
                                            ; SOURCE LINE # 61
-017E 08                INC     R0
-017F 7431              MOV     A,#031H
-0181 F2                MOVX    @R0,A
                                            ; SOURCE LINE # 62
-0182 08                INC     R0
-0183 7435              MOV     A,#035H
-0185 F2                MOVX    @R0,A
-                                           ; SOURCE LINE # 63
-0186 E4                CLR     A
-0187 08                INC     R0
-0188 F2                MOVX    @R0,A
+0093 120000      E     LCALL   Key_Scan
+0096 7800        R     MOV     R0,#LOW ev
+0098 EF                MOV     A,R7
+0099 F2                MOVX    @R0,A
                                            ; SOURCE LINE # 64
-0189 7BFE              MOV     R3,#0FEH
-018B 7A00        R     MOV     R2,#HIGH buf
-018D 7900        R     MOV     R1,#LOW buf
-018F C200        E     CLR     ?_Display_Chars?BIT
-0191 7D02              MOV     R5,#02H
-0193 FC                MOV     R4,A
-0194 FF                MOV     R7,A
-0195 120000      E     LCALL   _Display_Chars
+009A 7800        R     MOV     R0,#LOW power
+009C E2                MOVX    A,@R0
+009D 7002              JNZ     $ + 4H
+009F 0100        R     AJMP    ?C0007
                                            ; SOURCE LINE # 65
-0198         ?C0006:
+                                           ; SOURCE LINE # 66
+00A1 7800        R     MOV     R0,#LOW ev
+00A3 E2                MOVX    A,@R0
+00A4 24FE              ADD     A,#0FEH
+00A6 6025              JZ      ?C0011
+00A8 14                DEC     A
+00A9 6038              JZ      ?C0013
+00AB 14                DEC     A
+00AC 603A              JZ      ?C0014
+00AE 14                DEC     A
+00AF 603C              JZ      ?C0015
+00B1 2404              ADD     A,#04H
+00B3 6002              JZ      $ + 4H
+00B5 0100        R     AJMP    ?C0008
                                            ; SOURCE LINE # 67
-0198 7800        R     MOV     R0,#LOW last_rssi
-019A E2                MOVX    A,@R0
-019B FF                MOV     R7,A
-019C 7800        R     MOV     R0,#LOW rssi
-019E E2                MOVX    A,@R0
-019F FE                MOV     R6,A
-01A0 6F                XRL     A,R7
-01A1 7002              JNZ     $ + 4H
-01A3 0100        R     AJMP    ?C0007
                                            ; SOURCE LINE # 68
+00B7         ?C0009:
+00B7 7800        R     MOV     R0,#LOW vol
+00B9 E2                MOVX    A,@R0
+00BA C3                CLR     C
+00BB 940F              SUBB    A,#0FH
+00BD 7480              MOV     A,#080H
+00BF 9480              SUBB    A,#080H
+00C1 507B              JNC     ?C0008
+00C3 E2                MOVX    A,@R0
+00C4 04                INC     A
+00C5 F2                MOVX    @R0,A
+00C6 E2                MOVX    A,@R0
+00C7 FF                MOV     R7,A
+00C8 120000      E     LCALL   _RDA5807_SetVolume
+00CB 8071              SJMP    ?C0008
                                            ; SOURCE LINE # 69
-01A5 E2                MOVX    A,@R0
-01A6 FF                MOV     R7,A
-01A7 7800        R     MOV     R0,#LOW last_rssi
-01A9 F2                MOVX    @R0,A
+00CD         ?C0011:
+C51 COMPILER V9.60.0.0   MAIN                                                              12/13/2026 19:31:14 PAGE 8   
+
+00CD 7800        R     MOV     R0,#LOW vol
+00CF E2                MOVX    A,@R0
+00D0 D3                SETB    C
+00D1 9400              SUBB    A,#00H
+00D3 7480              MOV     A,#080H
+00D5 9480              SUBB    A,#080H
+00D7 4065              JC      ?C0008
+00D9 E2                MOVX    A,@R0
+00DA 14                DEC     A
+00DB F2                MOVX    @R0,A
+00DC E2                MOVX    A,@R0
+00DD FF                MOV     R7,A
+00DE 120000      E     LCALL   _RDA5807_SetVolume
+00E1 805B              SJMP    ?C0008
                                            ; SOURCE LINE # 70
-01AA 08                INC     R0
-01AB 7453              MOV     A,#053H
-01AD F2                MOVX    @R0,A
+00E3         ?C0013:
+00E3 120000      E     LCALL   RDA5807N_SeekUp
+00E6 8056              SJMP    ?C0008
                                            ; SOURCE LINE # 71
-01AE 08                INC     R0
-01AF 7449              MOV     A,#049H
-01B1 F2                MOVX    @R0,A
+00E8         ?C0014:
+00E8 120000      E     LCALL   RDA5807N_SeekDown
+00EB 8051              SJMP    ?C0008
                                            ; SOURCE LINE # 72
-01B2 08                INC     R0
-01B3 7447              MOV     A,#047H
-01B5 F2                MOVX    @R0,A
+00ED         ?C0015:
                                            ; SOURCE LINE # 73
-01B6 08                INC     R0
-01B7 743A              MOV     A,#03AH
-01B9 F2                MOVX    @R0,A
+00ED 7800        R     MOV     R0,#LOW saved_freq
+00EF E2                MOVX    A,@R0
+00F0 FC                MOV     R4,A
+00F1 08                INC     R0
+00F2 E2                MOVX    A,@R0
+00F3 FD                MOV     R5,A
+00F4 7800        R     MOV     R0,#LOW freq
+00F6 E2                MOVX    A,@R0
+00F7 FE                MOV     R6,A
+00F8 08                INC     R0
+00F9 E2                MOVX    A,@R0
+00FA FF                MOV     R7,A
+00FB B5050E            CJNE    A,AR5,?C0017
+00FE EE                MOV     A,R6
+00FF B5040A            CJNE    A,AR4,?C0017
+0102 7800        R     MOV     R0,#LOW saved_vol
+0104 E2                MOVX    A,@R0
+0105 FD                MOV     R5,A
+0106 7800        R     MOV     R0,#LOW vol
+0108 E2                MOVX    A,@R0
+0109 6D                XRL     A,R5
+010A 601A              JZ      ?C0016
+010C         ?C0017:
                                            ; SOURCE LINE # 74
-01BA EF                MOV     A,R7
-01BB 75F064            MOV     B,#064H
-C51 COMPILER V9.60.0.0   MAIN                                                              12/13/2026 11:12:28 PAGE 9   
-
-01BE 84                DIV     AB
-01BF 2430              ADD     A,#030H
-01C1 08                INC     R0
-01C2 F2                MOVX    @R0,A
                                            ; SOURCE LINE # 75
-01C3 EE                MOV     A,R6
-01C4 75F00A            MOV     B,#0AH
-01C7 84                DIV     AB
-01C8 75F00A            MOV     B,#0AH
-01CB 84                DIV     AB
-01CC E5F0              MOV     A,B
-01CE 2430              ADD     A,#030H
-01D0 08                INC     R0
-01D1 F2                MOVX    @R0,A
+010C 7800        R     MOV     R0,#LOW vol
+010E E2                MOVX    A,@R0
+010F FD                MOV     R5,A
+0110 120000      E     LCALL   _EEPROM_Save
                                            ; SOURCE LINE # 76
-01D2 EE                MOV     A,R6
-01D3 75F00A            MOV     B,#0AH
-01D6 84                DIV     AB
-01D7 E5F0              MOV     A,B
-01D9 2430              ADD     A,#030H
-01DB 08                INC     R0
-01DC F2                MOVX    @R0,A
-                                           ; SOURCE LINE # 77
-01DD 08                INC     R0
-01DE 7420              MOV     A,#020H
-01E0 F2                MOVX    @R0,A
-                                           ; SOURCE LINE # 78
-01E1 EE                MOV     A,R6
-01E2 C4                SWAP    A
-01E3 540F              ANL     A,#0FH
-01E5 FF                MOV     R7,A
-;---- Variable 'n' assigned to Register 'R7' ----
-                                           ; SOURCE LINE # 79
-01E6 7800        R     MOV     R0,#LOW i
-01E8 7408              MOV     A,#08H
-01EA F2                MOVX    @R0,A
-01EB         ?C0008:
-01EB 7800        R     MOV     R0,#LOW i
-01ED E2                MOVX    A,@R0
-01EE FE                MOV     R6,A
-01EF C3                CLR     C
-01F0 9410              SUBB    A,#010H
-01F2 7480              MOV     A,#080H
-01F4 9480              SUBB    A,#080H
-01F6 501C              JNC     ?C0009
-01F8 EE                MOV     A,R6
-01F9 24F8              ADD     A,#0F8H
-01FB C3                CLR     C
-01FC 9F                SUBB    A,R7
-01FD 5004              JNC     ?C0011
-01FF 7E2A              MOV     R6,#02AH
-0201 8002              SJMP    ?C0012
-0203         ?C0011:
-0203 7E20              MOV     R6,#020H
-0205         ?C0012:
-0205 7800        R     MOV     R0,#LOW i
-0207 E2                MOVX    A,@R0
-0208 2400        R     ADD     A,#LOW buf
-020A F8                MOV     R0,A
-020B EE                MOV     A,R6
-020C F2                MOVX    @R0,A
-020D 7800        R     MOV     R0,#LOW i
-C51 COMPILER V9.60.0.0   MAIN                                                              12/13/2026 11:12:28 PAGE 10  
+0113 7800        R     MOV     R0,#LOW freq
+0115 E2                MOVX    A,@R0
+0116 FF                MOV     R7,A
+0117 08                INC     R0
+0118 E2                MOVX    A,@R0
+0119 7800        R     MOV     R0,#LOW saved_freq
+011B CF                XCH     A,R7
+C51 COMPILER V9.60.0.0   MAIN                                                              12/13/2026 19:31:14 PAGE 9   
 
-020F E2                MOVX    A,@R0
-0210 04                INC     A
-0211 F2                MOVX    @R0,A
-0212 80D7              SJMP    ?C0008
-0214         ?C0009:
+011C F2                MOVX    @R0,A
+011D 08                INC     R0
+011E EF                MOV     A,R7
+011F F2                MOVX    @R0,A
+0120 7800        R     MOV     R0,#LOW vol
+0122 E2                MOVX    A,@R0
+0123 7800        R     MOV     R0,#LOW saved_vol
+0125 F2                MOVX    @R0,A
+                                           ; SOURCE LINE # 77
+0126         ?C0016:
+                                           ; SOURCE LINE # 78
+0126 120000      E     LCALL   RDA5807_Standby
+                                           ; SOURCE LINE # 79
+0129 120000      E     LCALL   WS2812_Off
                                            ; SOURCE LINE # 80
-0214 E4                CLR     A
-0215 7800        R     MOV     R0,#LOW buf+010H
-0217 F2                MOVX    @R0,A
+012C 120000      E     LCALL   LCD_Clear
                                            ; SOURCE LINE # 81
-0218 7BFE              MOV     R3,#0FEH
-021A 7A00        R     MOV     R2,#HIGH buf
-021C 7900        R     MOV     R1,#LOW buf
-021E C200        E     CLR     ?_Display_Chars?BIT
-0220 7D04              MOV     R5,#04H
-0222 FC                MOV     R4,A
-0223 FF                MOV     R7,A
-0224 120000      E     LCALL   _Display_Chars
+012F 74FF              MOV     A,#0FFH
+0131 7800        R     MOV     R0,#LOW last_freq
+0133 F2                MOVX    @R0,A
+0134 08                INC     R0
+0135 F2                MOVX    @R0,A
+0136 08                INC     R0
+0137 F2                MOVX    @R0,A
+0138 08                INC     R0
+0139 F2                MOVX    @R0,A
                                            ; SOURCE LINE # 82
-0227         ?C0007:
+013A E4                CLR     A
+013B 7800        R     MOV     R0,#LOW power
+013D F2                MOVX    @R0,A
+                                           ; SOURCE LINE # 83
+                                           ; SOURCE LINE # 84
                                            ; SOURCE LINE # 85
-0227 120000      E     LCALL   RDA5807_SeekBusy
-022A 9200        E     MOV     ?WS2812_Effect?BIT,C
-022C 120000      E     LCALL   WS2812_Effect
+013E         ?C0008:
                                            ; SOURCE LINE # 87
-022F 7F64              MOV     R7,#064H
-0231 7E00              MOV     R6,#00H
-0233 120000      E     LCALL   _Delay
+013E 7800        R     MOV     R0,#LOW power
+0140 E2                MOVX    A,@R0
+0141 7002              JNZ     $ + 4H
+0143 0100        R     AJMP    ?C0036
                                            ; SOURCE LINE # 88
-0236 0100        R     AJMP    ?C0001
-0238 22                RET     
+                                           ; SOURCE LINE # 89
+0145 120000      E     LCALL   RDA5807_GetFreq
+0148 7800        R     MOV     R0,#LOW freq
+014A EE                MOV     A,R6
+014B F2                MOVX    @R0,A
+014C 08                INC     R0
+014D EF                MOV     A,R7
+014E F2                MOVX    @R0,A
+                                           ; SOURCE LINE # 90
+014F 120000      E     LCALL   RDA5807_GetVolume
+0152 7800        R     MOV     R0,#LOW vol
+0154 EF                MOV     A,R7
+0155 F2                MOVX    @R0,A
+                                           ; SOURCE LINE # 91
+0156 120000      E     LCALL   RDA5807_GetRSSI
+0159 7800        R     MOV     R0,#LOW rssi
+015B EF                MOV     A,R7
+015C F2                MOVX    @R0,A
+                                           ; SOURCE LINE # 94
+015D 7800        R     MOV     R0,#LOW freq
+015F E2                MOVX    A,@R0
+0160 FE                MOV     R6,A
+C51 COMPILER V9.60.0.0   MAIN                                                              12/13/2026 19:31:14 PAGE 10  
+
+0161 08                INC     R0
+0162 E2                MOVX    A,@R0
+0163 FF                MOV     R7,A
+0164 C3                CLR     C
+0165 94F8              SUBB    A,#0F8H
+0167 EE                MOV     A,R6
+0168 9402              SUBB    A,#02H
+016A 4009              JC      ?C0021
+016C D3                SETB    C
+016D EF                MOV     A,R7
+016E 9438              SUBB    A,#038H
+0170 EE                MOV     A,R6
+0171 9404              SUBB    A,#04H
+0173 400D              JC      ?C0020
+0175         ?C0021:
+0175 7800        R     MOV     R0,#LOW saved_freq
+0177 E2                MOVX    A,@R0
+0178 FF                MOV     R7,A
+0179 08                INC     R0
+017A E2                MOVX    A,@R0
+017B 7800        R     MOV     R0,#LOW freq
+017D CF                XCH     A,R7
+017E F2                MOVX    @R0,A
+017F 08                INC     R0
+0180 EF                MOV     A,R7
+0181 F2                MOVX    @R0,A
+0182         ?C0020:
+                                           ; SOURCE LINE # 96
+0182 7800        R     MOV     R0,#LOW last_freq
+0184 E2                MOVX    A,@R0
+0185 FC                MOV     R4,A
+0186 08                INC     R0
+0187 E2                MOVX    A,@R0
+0188 FD                MOV     R5,A
+0189 7800        R     MOV     R0,#LOW freq
+018B E2                MOVX    A,@R0
+018C FA                MOV     R2,A
+018D 08                INC     R0
+018E E2                MOVX    A,@R0
+018F FB                MOV     R3,A
+0190 6D                XRL     A,R5
+0191 7002              JNZ     ?C0040
+0193 EA                MOV     A,R2
+0194 6C                XRL     A,R4
+0195         ?C0040:
+0195 7002              JNZ     $ + 4H
+0197 0100        R     AJMP    ?C0022
+                                           ; SOURCE LINE # 97
+                                           ; SOURCE LINE # 98
+0199 18                DEC     R0
+019A E2                MOVX    A,@R0
+019B FE                MOV     R6,A
+019C 08                INC     R0
+019D E2                MOVX    A,@R0
+019E FF                MOV     R7,A
+019F 7800        R     MOV     R0,#LOW last_freq
+01A1 EE                MOV     A,R6
+01A2 F2                MOVX    @R0,A
+01A3 08                INC     R0
+01A4 EF                MOV     A,R7
+01A5 F2                MOVX    @R0,A
+                                           ; SOURCE LINE # 99
+C51 COMPILER V9.60.0.0   MAIN                                                              12/13/2026 19:31:14 PAGE 11  
+
+01A6 E4                CLR     A
+01A7 7800        R     MOV     R0,#LOW i
+01A9 F2                MOVX    @R0,A
+                                           ; SOURCE LINE # 100
+01AA FC                MOV     R4,A
+01AB 7D0A              MOV     R5,#0AH
+01AD 120000      E     LCALL   ?C?UIDIV
+01B0 C3                CLR     C
+01B1 EF                MOV     A,R7
+01B2 9464              SUBB    A,#064H
+01B4 EE                MOV     A,R6
+01B5 9400              SUBB    A,#00H
+01B7 401D              JC      ?C0023
+01B9 7C03              MOV     R4,#03H
+01BB 7DE8              MOV     R5,#0E8H
+01BD AF03              MOV     R7,AR3
+01BF AE02              MOV     R6,AR2
+01C1 120000      E     LCALL   ?C?UIDIV
+01C4 EF                MOV     A,R7
+01C5 2430              ADD     A,#030H
+01C7 FF                MOV     R7,A
+01C8 7800        R     MOV     R0,#LOW i
+01CA E2                MOVX    A,@R0
+01CB FE                MOV     R6,A
+01CC 04                INC     A
+01CD F2                MOVX    @R0,A
+01CE 7400        R     MOV     A,#LOW buf
+01D0 2E                ADD     A,R6
+01D1 F8                MOV     R0,A
+01D2 EF                MOV     A,R7
+01D3 F2                MOVX    @R0,A
+01D4 800D              SJMP    ?C0024
+01D6         ?C0023:
+                                           ; SOURCE LINE # 101
+01D6 7800        R     MOV     R0,#LOW i
+01D8 E2                MOVX    A,@R0
+01D9 FF                MOV     R7,A
+01DA 04                INC     A
+01DB F2                MOVX    @R0,A
+01DC 7400        R     MOV     A,#LOW buf
+01DE 2F                ADD     A,R7
+01DF F8                MOV     R0,A
+01E0 7420              MOV     A,#020H
+01E2 F2                MOVX    @R0,A
+01E3         ?C0024:
+                                           ; SOURCE LINE # 102
+01E3 7800        R     MOV     R0,#LOW freq
+01E5 E2                MOVX    A,@R0
+01E6 FA                MOV     R2,A
+01E7 08                INC     R0
+01E8 E2                MOVX    A,@R0
+01E9 FB                MOV     R3,A
+01EA 7C00              MOV     R4,#00H
+01EC 7D64              MOV     R5,#064H
+01EE FF                MOV     R7,A
+01EF AE02              MOV     R6,AR2
+01F1 120000      E     LCALL   ?C?UIDIV
+01F4 7C00              MOV     R4,#00H
+01F6 7D0A              MOV     R5,#0AH
+01F8 120000      E     LCALL   ?C?UIDIV
+01FB ED                MOV     A,R5
+01FC 2430              ADD     A,#030H
+C51 COMPILER V9.60.0.0   MAIN                                                              12/13/2026 19:31:14 PAGE 12  
+
+01FE FF                MOV     R7,A
+01FF 7800        R     MOV     R0,#LOW i
+0201 E2                MOVX    A,@R0
+0202 FE                MOV     R6,A
+0203 04                INC     A
+0204 F2                MOVX    @R0,A
+0205 7400        R     MOV     A,#LOW buf
+0207 2E                ADD     A,R6
+0208 F8                MOV     R0,A
+0209 EF                MOV     A,R7
+020A F2                MOVX    @R0,A
+                                           ; SOURCE LINE # 103
+020B 7C00              MOV     R4,#00H
+020D 7D0A              MOV     R5,#0AH
+020F AF03              MOV     R7,AR3
+0211 AE02              MOV     R6,AR2
+0213 120000      E     LCALL   ?C?UIDIV
+0216 7C00              MOV     R4,#00H
+0218 7D0A              MOV     R5,#0AH
+021A 120000      E     LCALL   ?C?UIDIV
+021D ED                MOV     A,R5
+021E 2430              ADD     A,#030H
+0220 FF                MOV     R7,A
+0221 7800        R     MOV     R0,#LOW i
+0223 E2                MOVX    A,@R0
+0224 FE                MOV     R6,A
+0225 04                INC     A
+0226 F2                MOVX    @R0,A
+0227 7400        R     MOV     A,#LOW buf
+0229 2E                ADD     A,R6
+022A F8                MOV     R0,A
+022B EF                MOV     A,R7
+022C F2                MOVX    @R0,A
+                                           ; SOURCE LINE # 104
+022D 7800        R     MOV     R0,#LOW i
+022F E2                MOVX    A,@R0
+0230 FF                MOV     R7,A
+0231 04                INC     A
+0232 F2                MOVX    @R0,A
+0233 7400        R     MOV     A,#LOW buf
+0235 2F                ADD     A,R7
+0236 F8                MOV     R0,A
+0237 742E              MOV     A,#02EH
+0239 F2                MOVX    @R0,A
+                                           ; SOURCE LINE # 105
+023A 7800        R     MOV     R0,#LOW freq
+023C E2                MOVX    A,@R0
+023D FE                MOV     R6,A
+023E 08                INC     R0
+023F E2                MOVX    A,@R0
+0240 FF                MOV     R7,A
+0241 7C00              MOV     R4,#00H
+0243 7D0A              MOV     R5,#0AH
+0245 120000      E     LCALL   ?C?UIDIV
+0248 ED                MOV     A,R5
+0249 2430              ADD     A,#030H
+024B FF                MOV     R7,A
+024C 7800        R     MOV     R0,#LOW i
+024E E2                MOVX    A,@R0
+024F FE                MOV     R6,A
+0250 04                INC     A
+0251 F2                MOVX    @R0,A
+C51 COMPILER V9.60.0.0   MAIN                                                              12/13/2026 19:31:14 PAGE 13  
+
+0252 7400        R     MOV     A,#LOW buf
+0254 2E                ADD     A,R6
+0255 F8                MOV     R0,A
+0256 EF                MOV     A,R7
+0257 F2                MOVX    @R0,A
+                                           ; SOURCE LINE # 106
+0258 7800        R     MOV     R0,#LOW i
+025A E2                MOVX    A,@R0
+025B FF                MOV     R7,A
+025C 04                INC     A
+025D F2                MOVX    @R0,A
+025E 7400        R     MOV     A,#LOW buf
+0260 2F                ADD     A,R7
+0261 F8                MOV     R0,A
+0262 744D              MOV     A,#04DH
+0264 F2                MOVX    @R0,A
+                                           ; SOURCE LINE # 107
+0265 7800        R     MOV     R0,#LOW i
+0267 E2                MOVX    A,@R0
+0268 FF                MOV     R7,A
+0269 04                INC     A
+026A F2                MOVX    @R0,A
+026B 7400        R     MOV     A,#LOW buf
+026D 2F                ADD     A,R7
+026E F8                MOV     R0,A
+026F 7448              MOV     A,#048H
+0271 F2                MOVX    @R0,A
+                                           ; SOURCE LINE # 108
+0272 7800        R     MOV     R0,#LOW i
+0274 E2                MOVX    A,@R0
+0275 FF                MOV     R7,A
+0276 04                INC     A
+0277 F2                MOVX    @R0,A
+0278 7400        R     MOV     A,#LOW buf
+027A 2F                ADD     A,R7
+027B F8                MOV     R0,A
+027C 747A              MOV     A,#07AH
+027E F2                MOVX    @R0,A
+                                           ; SOURCE LINE # 109
+027F 7800        R     MOV     R0,#LOW i
+0281 E2                MOVX    A,@R0
+0282 2400        R     ADD     A,#LOW buf
+0284 F8                MOV     R0,A
+0285 E4                CLR     A
+0286 F2                MOVX    @R0,A
+                                           ; SOURCE LINE # 110
+0287 7BFE              MOV     R3,#0FEH
+0289 7A00        R     MOV     R2,#HIGH buf
+028B 7900        R     MOV     R1,#LOW buf
+028D C200        E     CLR     ?_Display_Chars?BIT
+028F FD                MOV     R5,A
+0290 FC                MOV     R4,A
+0291 FF                MOV     R7,A
+0292 120000      E     LCALL   _Display_Chars
+                                           ; SOURCE LINE # 111
+0295         ?C0022:
+                                           ; SOURCE LINE # 113
+0295 7800        R     MOV     R0,#LOW last_vol
+0297 E2                MOVX    A,@R0
+0298 FF                MOV     R7,A
+0299 7800        R     MOV     R0,#LOW vol
+029B E2                MOVX    A,@R0
+C51 COMPILER V9.60.0.0   MAIN                                                              12/13/2026 19:31:14 PAGE 14  
+
+029C FE                MOV     R6,A
+029D 6F                XRL     A,R7
+029E 6048              JZ      ?C0025
+                                           ; SOURCE LINE # 114
+                                           ; SOURCE LINE # 115
+02A0 E2                MOVX    A,@R0
+02A1 FF                MOV     R7,A
+02A2 7800        R     MOV     R0,#LOW last_vol
+02A4 F2                MOVX    @R0,A
+                                           ; SOURCE LINE # 116
+02A5 7800        R     MOV     R0,#LOW buf
+02A7 7456              MOV     A,#056H
+02A9 F2                MOVX    @R0,A
+                                           ; SOURCE LINE # 117
+02AA 08                INC     R0
+02AB 744F              MOV     A,#04FH
+02AD F2                MOVX    @R0,A
+                                           ; SOURCE LINE # 118
+02AE 08                INC     R0
+02AF 744C              MOV     A,#04CH
+02B1 F2                MOVX    @R0,A
+                                           ; SOURCE LINE # 119
+02B2 08                INC     R0
+02B3 743A              MOV     A,#03AH
+02B5 F2                MOVX    @R0,A
+                                           ; SOURCE LINE # 120
+02B6 EF                MOV     A,R7
+02B7 75F00A            MOV     B,#0AH
+02BA 84                DIV     AB
+02BB 2430              ADD     A,#030H
+02BD 08                INC     R0
+02BE F2                MOVX    @R0,A
+                                           ; SOURCE LINE # 121
+02BF EE                MOV     A,R6
+02C0 75F00A            MOV     B,#0AH
+02C3 84                DIV     AB
+02C4 E5F0              MOV     A,B
+02C6 2430              ADD     A,#030H
+02C8 08                INC     R0
+02C9 F2                MOVX    @R0,A
+                                           ; SOURCE LINE # 122
+02CA 08                INC     R0
+02CB 742F              MOV     A,#02FH
+02CD F2                MOVX    @R0,A
+                                           ; SOURCE LINE # 123
+02CE 08                INC     R0
+02CF 7431              MOV     A,#031H
+02D1 F2                MOVX    @R0,A
+                                           ; SOURCE LINE # 124
+02D2 08                INC     R0
+02D3 7435              MOV     A,#035H
+02D5 F2                MOVX    @R0,A
+                                           ; SOURCE LINE # 125
+02D6 E4                CLR     A
+02D7 08                INC     R0
+02D8 F2                MOVX    @R0,A
+                                           ; SOURCE LINE # 126
+02D9 7BFE              MOV     R3,#0FEH
+02DB 7A00        R     MOV     R2,#HIGH buf
+02DD 7900        R     MOV     R1,#LOW buf
+02DF C200        E     CLR     ?_Display_Chars?BIT
+02E1 7D02              MOV     R5,#02H
+C51 COMPILER V9.60.0.0   MAIN                                                              12/13/2026 19:31:14 PAGE 15  
+
+02E3 FC                MOV     R4,A
+02E4 FF                MOV     R7,A
+02E5 120000      E     LCALL   _Display_Chars
+                                           ; SOURCE LINE # 127
+02E8         ?C0025:
+                                           ; SOURCE LINE # 129
+02E8 7800        R     MOV     R0,#LOW last_rssi
+02EA E2                MOVX    A,@R0
+02EB FF                MOV     R7,A
+02EC 7800        R     MOV     R0,#LOW rssi
+02EE E2                MOVX    A,@R0
+02EF FE                MOV     R6,A
+02F0 6F                XRL     A,R7
+02F1 7002              JNZ     $ + 4H
+02F3 0100        R     AJMP    ?C0026
+                                           ; SOURCE LINE # 130
+                                           ; SOURCE LINE # 131
+02F5 E2                MOVX    A,@R0
+02F6 FF                MOV     R7,A
+02F7 7800        R     MOV     R0,#LOW last_rssi
+02F9 F2                MOVX    @R0,A
+                                           ; SOURCE LINE # 132
+02FA 08                INC     R0
+02FB 7453              MOV     A,#053H
+02FD F2                MOVX    @R0,A
+                                           ; SOURCE LINE # 133
+02FE 08                INC     R0
+02FF 7449              MOV     A,#049H
+0301 F2                MOVX    @R0,A
+                                           ; SOURCE LINE # 134
+0302 08                INC     R0
+0303 7447              MOV     A,#047H
+0305 F2                MOVX    @R0,A
+                                           ; SOURCE LINE # 135
+0306 08                INC     R0
+0307 743A              MOV     A,#03AH
+0309 F2                MOVX    @R0,A
+                                           ; SOURCE LINE # 136
+030A EF                MOV     A,R7
+030B 75F064            MOV     B,#064H
+030E 84                DIV     AB
+030F 2430              ADD     A,#030H
+0311 08                INC     R0
+0312 F2                MOVX    @R0,A
+                                           ; SOURCE LINE # 137
+0313 EE                MOV     A,R6
+0314 75F00A            MOV     B,#0AH
+0317 84                DIV     AB
+0318 75F00A            MOV     B,#0AH
+031B 84                DIV     AB
+031C E5F0              MOV     A,B
+031E 2430              ADD     A,#030H
+0320 08                INC     R0
+0321 F2                MOVX    @R0,A
+                                           ; SOURCE LINE # 138
+0322 EE                MOV     A,R6
+0323 75F00A            MOV     B,#0AH
+0326 84                DIV     AB
+0327 E5F0              MOV     A,B
+0329 2430              ADD     A,#030H
+032B 08                INC     R0
+032C F2                MOVX    @R0,A
+C51 COMPILER V9.60.0.0   MAIN                                                              12/13/2026 19:31:14 PAGE 16  
+
+                                           ; SOURCE LINE # 139
+032D 08                INC     R0
+032E 7420              MOV     A,#020H
+0330 F2                MOVX    @R0,A
+                                           ; SOURCE LINE # 140
+0331 EE                MOV     A,R6
+0332 C4                SWAP    A
+0333 540F              ANL     A,#0FH
+0335 FF                MOV     R7,A
+;---- Variable 'n' assigned to Register 'R7' ----
+                                           ; SOURCE LINE # 141
+0336 7800        R     MOV     R0,#LOW i
+0338 7408              MOV     A,#08H
+033A F2                MOVX    @R0,A
+033B         ?C0027:
+033B 7800        R     MOV     R0,#LOW i
+033D E2                MOVX    A,@R0
+033E FE                MOV     R6,A
+033F C3                CLR     C
+0340 9410              SUBB    A,#010H
+0342 7480              MOV     A,#080H
+0344 9480              SUBB    A,#080H
+0346 501C              JNC     ?C0028
+0348 EE                MOV     A,R6
+0349 24F8              ADD     A,#0F8H
+034B C3                CLR     C
+034C 9F                SUBB    A,R7
+034D 5004              JNC     ?C0030
+034F 7E2A              MOV     R6,#02AH
+0351 8002              SJMP    ?C0031
+0353         ?C0030:
+0353 7E20              MOV     R6,#020H
+0355         ?C0031:
+0355 7800        R     MOV     R0,#LOW i
+0357 E2                MOVX    A,@R0
+0358 2400        R     ADD     A,#LOW buf
+035A F8                MOV     R0,A
+035B EE                MOV     A,R6
+035C F2                MOVX    @R0,A
+035D 7800        R     MOV     R0,#LOW i
+035F E2                MOVX    A,@R0
+0360 04                INC     A
+0361 F2                MOVX    @R0,A
+0362 80D7              SJMP    ?C0027
+0364         ?C0028:
+                                           ; SOURCE LINE # 142
+0364 E4                CLR     A
+0365 7800        R     MOV     R0,#LOW buf+010H
+0367 F2                MOVX    @R0,A
+                                           ; SOURCE LINE # 143
+0368 7BFE              MOV     R3,#0FEH
+036A 7A00        R     MOV     R2,#HIGH buf
+036C 7900        R     MOV     R1,#LOW buf
+036E C200        E     CLR     ?_Display_Chars?BIT
+0370 7D04              MOV     R5,#04H
+0372 FC                MOV     R4,A
+0373 FF                MOV     R7,A
+0374 120000      E     LCALL   _Display_Chars
+                                           ; SOURCE LINE # 144
+0377         ?C0026:
+                                           ; SOURCE LINE # 147
+0377 120000      E     LCALL   RDA5807_SeekBusy
+C51 COMPILER V9.60.0.0   MAIN                                                              12/13/2026 19:31:14 PAGE 17  
+
+037A 9200        E     MOV     ?WS2812_Effect?BIT,C
+037C 120000      E     LCALL   WS2812_Effect
+                                           ; SOURCE LINE # 150
+037F 7800        R     MOV     R0,#LOW saved_freq
+0381 E2                MOVX    A,@R0
+0382 FC                MOV     R4,A
+0383 08                INC     R0
+0384 E2                MOVX    A,@R0
+0385 FD                MOV     R5,A
+0386 7800        R     MOV     R0,#LOW freq
+0388 E2                MOVX    A,@R0
+0389 FE                MOV     R6,A
+038A 08                INC     R0
+038B E2                MOVX    A,@R0
+038C FF                MOV     R7,A
+038D B5050E            CJNE    A,AR5,?C0033
+0390 EE                MOV     A,R6
+0391 B5040A            CJNE    A,AR4,?C0033
+0394 7800        R     MOV     R0,#LOW saved_vol
+0396 E2                MOVX    A,@R0
+0397 FD                MOV     R5,A
+0398 7800        R     MOV     R0,#LOW vol
+039A E2                MOVX    A,@R0
+039B 6D                XRL     A,R5
+039C 602E              JZ      ?C0032
+039E         ?C0033:
+                                           ; SOURCE LINE # 151
+                                           ; SOURCE LINE # 152
+039E 7800        R     MOV     R0,#LOW save_cnt
+03A0 E2                MOVX    A,@R0
+03A1 04                INC     A
+03A2 F2                MOVX    @R0,A
+03A3 C3                CLR     C
+03A4 9414              SUBB    A,#014H
+03A6 7480              MOV     A,#080H
+03A8 9480              SUBB    A,#080H
+03AA 4057              JC      ?C0036
+                                           ; SOURCE LINE # 153
+                                           ; SOURCE LINE # 154
+03AC 7800        R     MOV     R0,#LOW vol
+03AE E2                MOVX    A,@R0
+03AF FD                MOV     R5,A
+03B0 120000      E     LCALL   _EEPROM_Save
+                                           ; SOURCE LINE # 155
+03B3 7800        R     MOV     R0,#LOW freq
+03B5 E2                MOVX    A,@R0
+03B6 FF                MOV     R7,A
+03B7 08                INC     R0
+03B8 E2                MOVX    A,@R0
+03B9 7800        R     MOV     R0,#LOW saved_freq
+03BB CF                XCH     A,R7
+03BC F2                MOVX    @R0,A
+03BD 08                INC     R0
+03BE EF                MOV     A,R7
+03BF F2                MOVX    @R0,A
+                                           ; SOURCE LINE # 156
+03C0 7800        R     MOV     R0,#LOW vol
+03C2 E2                MOVX    A,@R0
+03C3 7800        R     MOV     R0,#LOW saved_vol
+03C5 F2                MOVX    @R0,A
+                                           ; SOURCE LINE # 157
+03C6 E4                CLR     A
+C51 COMPILER V9.60.0.0   MAIN                                                              12/13/2026 19:31:14 PAGE 18  
+
+03C7 7800        R     MOV     R0,#LOW save_cnt
+03C9 F2                MOVX    @R0,A
+                                           ; SOURCE LINE # 158
+                                           ; SOURCE LINE # 159
+03CA 8037              SJMP    ?C0036
+03CC         ?C0032:
+                                           ; SOURCE LINE # 160
+03CC E4                CLR     A
+03CD 7800        R     MOV     R0,#LOW save_cnt
+03CF F2                MOVX    @R0,A
+                                           ; SOURCE LINE # 161
+                                           ; SOURCE LINE # 162
+03D0 8031              SJMP    ?C0036
+03D2         ?C0007:
+                                           ; SOURCE LINE # 164
+                                           ; SOURCE LINE # 165
+03D2 7800        R     MOV     R0,#LOW ev
+03D4 E2                MOVX    A,@R0
+03D5 6405              XRL     A,#05H
+03D7 702A              JNZ     ?C0036
+                                           ; SOURCE LINE # 166
+                                           ; SOURCE LINE # 167
+03D9 7800        R     MOV     R0,#LOW power
+03DB 04                INC     A
+03DC F2                MOVX    @R0,A
+                                           ; SOURCE LINE # 168
+03DD 120000      E     LCALL   RDA5807N_PowerOn
+                                           ; SOURCE LINE # 169
+03E0 7F3C              MOV     R7,#03CH
+03E2 7E00              MOV     R6,#00H
+03E4 120000      E     LCALL   _Delay
+                                           ; SOURCE LINE # 170
+03E7 7800        R     MOV     R0,#LOW freq
+03E9 E2                MOVX    A,@R0
+03EA FE                MOV     R6,A
+03EB 08                INC     R0
+03EC E2                MOVX    A,@R0
+03ED FF                MOV     R7,A
+03EE 120000      E     LCALL   _RDA5807_SetFreq
+                                           ; SOURCE LINE # 171
+03F1 7800        R     MOV     R0,#LOW vol
+03F3 E2                MOVX    A,@R0
+03F4 FF                MOV     R7,A
+03F5 120000      E     LCALL   _RDA5807_SetVolume
+                                           ; SOURCE LINE # 172
+03F8 74FF              MOV     A,#0FFH
+03FA 7800        R     MOV     R0,#LOW last_freq
+03FC F2                MOVX    @R0,A
+03FD 08                INC     R0
+03FE F2                MOVX    @R0,A
+03FF 08                INC     R0
+0400 F2                MOVX    @R0,A
+0401 08                INC     R0
+0402 F2                MOVX    @R0,A
+                                           ; SOURCE LINE # 173
+                                           ; SOURCE LINE # 174
+0403         ?C0036:
+                                           ; SOURCE LINE # 176
+0403 7F64              MOV     R7,#064H
+0405 7E00              MOV     R6,#00H
+0407 120000      E     LCALL   _Delay
+                                           ; SOURCE LINE # 177
+C51 COMPILER V9.60.0.0   MAIN                                                              12/13/2026 19:31:14 PAGE 19  
+
+040A 0100        R     AJMP    ?C0005
+040C 22                RET     
              ; FUNCTION main (END)
 
-C51 COMPILER V9.60.0.0   MAIN                                                              12/13/2026 11:12:28 PAGE 11  
+C51 COMPILER V9.60.0.0   MAIN                                                              12/13/2026 19:31:14 PAGE 20  
 
 NAME                                    CLASS   MSPACE  TYPE    OFFSET  SIZE
 ====                                    =====   ======  ====    ======  ====
 
 
+RDA5807N_SeekDown. . . . . . . . . . .  EXTERN   CODE   PROC     -----  -----
 Key_Scan . . . . . . . . . . . . . . .  EXTERN   CODE   PROC     -----  -----
+Keys_Init. . . . . . . . . . . . . . .  EXTERN   CODE   PROC     -----  -----
 LCD_Clear. . . . . . . . . . . . . . .  EXTERN   CODE   PROC     -----  -----
-rda5807_init . . . . . . . . . . . . .  EXTERN   CODE   PROC     -----  -----
+_rda5807_init. . . . . . . . . . . . .  EXTERN   CODE   PROC     -----  -----
 main . . . . . . . . . . . . . . . . .  PUBLIC   CODE   PROC     0000H  -----
   freq . . . . . . . . . . . . . . . .  AUTO     PDATA  U_INT    0000H  2
   vol. . . . . . . . . . . . . . . . .  AUTO     PDATA  U_CHAR   0002H  1
@@ -627,22 +1174,36 @@ main . . . . . . . . . . . . . . . . .  PUBLIC   CODE   PROC     0000H  -----
   last_vol . . . . . . . . . . . . . .  AUTO     PDATA  U_CHAR   0007H  1
   last_rssi. . . . . . . . . . . . . .  AUTO     PDATA  U_CHAR   0008H  1
   buf. . . . . . . . . . . . . . . . .  AUTO     PDATA  ARRAY    0009H  17
+  power. . . . . . . . . . . . . . . .  AUTO     PDATA  U_CHAR   001AH  1
+  save_cnt . . . . . . . . . . . . . .  AUTO     PDATA  U_CHAR   001BH  1
+  saved_freq . . . . . . . . . . . . .  AUTO     PDATA  U_INT    001CH  2
+  saved_vol. . . . . . . . . . . . . .  AUTO     PDATA  U_CHAR   001EH  1
+  ev . . . . . . . . . . . . . . . . .  AUTO     PDATA  U_CHAR   001FH  1
 WS2812_Effect. . . . . . . . . . . . .  EXTERN   CODE   PROC     -----  -----
+RDA5807N_PowerOn . . . . . . . . . . .  EXTERN   CODE   PROC     -----  -----
 RDA5807_GetVolume. . . . . . . . . . .  EXTERN   CODE   PROC     -----  -----
+_EEPROM_Load . . . . . . . . . . . . .  EXTERN   CODE   PROC     -----  -----
+RDA5807N_SeekUp. . . . . . . . . . . .  EXTERN   CODE   PROC     -----  -----
 _Display_Chars . . . . . . . . . . . .  EXTERN   CODE   PROC     -----  -----
+_RDA5807_SetVolume . . . . . . . . . .  EXTERN   CODE   PROC     -----  -----
+_EEPROM_Save . . . . . . . . . . . . .  EXTERN   CODE   PROC     -----  -----
 RDA5807_SeekBusy . . . . . . . . . . .  EXTERN   CODE   PROC     -----  -----
 RDA5807_GetFreq. . . . . . . . . . . .  EXTERN   CODE   PROC     -----  -----
+_RDA5807_SetFreq . . . . . . . . . . .  EXTERN   CODE   PROC     -----  -----
 LCD_GPIO_Init. . . . . . . . . . . . .  EXTERN   CODE   PROC     -----  -----
+RDA5807_Standby. . . . . . . . . . . .  EXTERN   CODE   PROC     -----  -----
+Splash . . . . . . . . . . . . . . . .  STATIC   CODE   PROC     0000H  -----
 _Delay . . . . . . . . . . . . . . . .  EXTERN   CODE   PROC     -----  -----
 RDA5807_GetRSSI. . . . . . . . . . . .  EXTERN   CODE   PROC     -----  -----
+WS2812_Off . . . . . . . . . . . . . .  EXTERN   CODE   PROC     -----  -----
 ST7567_Init. . . . . . . . . . . . . .  EXTERN   CODE   PROC     -----  -----
 
 
 MODULE INFORMATION:   STATIC OVERLAYABLE
-   CODE SIZE        =    569    ----
-   CONSTANT SIZE    =   ----    ----
+   CODE SIZE        =   1058    ----
+   CONSTANT SIZE    =      9    ----
    XDATA SIZE       =   ----    ----
-   PDATA SIZE       =   ----      26
+   PDATA SIZE       =   ----      32
    DATA SIZE        =   ----    ----
    IDATA SIZE       =   ----    ----
    BIT SIZE         =   ----    ----

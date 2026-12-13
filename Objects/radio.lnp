@@ -1,5 +1,8 @@
 ".\Objects\lcd.obj",
 ".\Objects\main.obj",
-".\Objects\rda5807.obj" 
+".\Objects\rda5807.obj",
+".\Objects\keys.obj",
+".\Objects\ws2812.obj",
+".\Objects\eeprom.obj" 
 TO ".\Objects\radio" 
 PRINT(".\Listings\radio.m51") RAMSIZE(256) 

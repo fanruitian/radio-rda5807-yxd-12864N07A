@@ -1,0 +1,1 @@
+"main.c" COMPACT ROM(COMPACT) OPTIMIZE (7,SIZE) BROWSE INCDIR(.\lib\FwLib_STC8\include;.\user) DEBUG OBJECTEXTEND CODE LISTINCLUDE SYMBOLS PRINT(.\Listings\main.lst) TABS (2) PREPRINT(.\Listings\main.i) OBJECT(.\Objects\main.obj)

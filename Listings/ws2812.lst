@@ -1,0 +1,2300 @@
+C51 COMPILER V9.60.0.0   WS2812                                                            12/13/2026 19:00:47 PAGE 1   
+
+
+C51 COMPILER V9.60.0.0, COMPILATION OF MODULE WS2812
+OBJECT MODULE PLACED IN .\Objects\ws2812.obj
+COMPILER INVOKED BY: C:\Keil_v5\C51\BIN\C51.EXE ws2812.c COMPACT ROM(COMPACT) OPTIMIZE(7,SIZE) BROWSE INCDIR(.\lib\FwLib
+                    -_STC8\include;.\user) DEBUG OBJECTEXTEND CODE LISTINCLUDE SYMBOLS PRINT(.\Listings\ws2812.lst) TABS(2) PREPRINT(.\Listin
+                    -gs\ws2812.i) OBJECT(.\Objects\ws2812.obj)
+
+line level    source
+
+   1          //
+   2          // WS2812B È©±Âä® + ÁÇ´ÂΩ©ÁÅØÊïàÊ®°Âùó (P1.1, @20MHz)
+   3          // Êó∂Â∫èÂØπ‰ºòÂåñÊïèÊÑü, Êú¨Êñá‰ª∂Á¶ÅÁî®ÁºñËØëÂô®‰ºòÂåñ
+   4          //
+   5          #pragma ot(0)
+   6          #include "ws2812.h"
+   1      =1  #ifndef _WS2812_H_
+   2      =1  #define _WS2812_H_
+   3      =1  
+   4      =1  void WS2812_SetRGB(unsigned char r, unsigned char g, unsigned char b); // Áõ¥Êé•ËÆæÁΩÆÈ¢úËâ≤
+   5      =1  void WS2812_Off(void);           // ÁÜÑÁÅ≠
+   6      =1  void WS2812_Effect(bit seeking); // ÁÇ´ÂΩ©ÁÅØÊïà, ‰∏ªÂæ™ÁéØÊØè100msË∞ÉÁî®‰∏ÄÊ¨°
+   7      =1  
+   8      =1  #endif
+   7          #include "STC\STC8H.H"
+   1      =1  #ifndef __STC8H_H__
+   2      =1  #define __STC8H_H__
+   3      =1  
+   4      =1  /////////////////////////////////////////////////
+   5      =1  
+   6      =1  //∞¸∫¨±æÕ∑Œƒº˛∫Û,≤ª”√¡ÌÕ‚‘Ÿ∞¸∫¨"REG51.H"
+   7      =1  
+   8      =1  sfr         P0          =           0x80;
+   9      =1      sbit    P00         =           P0^0;
+  10      =1      sbit    P01         =           P0^1;
+  11      =1      sbit    P02         =           P0^2;
+  12      =1      sbit    P03         =           P0^3;
+  13      =1      sbit    P04         =           P0^4;
+  14      =1      sbit    P05         =           P0^5;
+  15      =1      sbit    P06         =           P0^6;
+  16      =1      sbit    P07         =           P0^7;
+  17      =1  
+  18      =1  sfr         SP          =           0x81;
+  19      =1  sfr         DPL         =           0x82;
+  20      =1  sfr         DPH         =           0x83;
+  21      =1  
+  22      =1  sfr         S4CON       =           0x84;
+  23      =1      #define S4SM0                   0x80
+  24      =1      #define S4ST4                   0x40
+  25      =1      #define S4SM2                   0x20
+  26      =1      #define S4REN                   0x10
+  27      =1      #define S4TB8                   0x08
+  28      =1      #define S4RB8                   0x04
+  29      =1      #define S4TI                    0x02
+  30      =1      #define S4RI                    0x01
+  31      =1  
+  32      =1  sfr         S4BUF       =           0x85;
+  33      =1  
+  34      =1  sfr         PCON        =           0x87;
+  35      =1      #define SMOD                    0x80
+  36      =1      #define SMOD0                   0x40
+  37      =1      #define LVDF                    0x20
+  38      =1      #define POF                     0x10
+C51 COMPILER V9.60.0.0   WS2812                                                            12/13/2026 19:00:47 PAGE 2   
+
+  39      =1      #define GF1                     0x08
+  40      =1      #define GF0                     0x04
+  41      =1      #define PD                      0x02
+  42      =1      #define IDL                     0x01
+  43      =1  
+  44      =1  sfr         TCON        =           0x88;
+  45      =1      sbit    TF1         =           TCON^7;
+  46      =1      sbit    TR1         =           TCON^6;
+  47      =1      sbit    TF0         =           TCON^5;
+  48      =1      sbit    TR0         =           TCON^4;
+  49      =1      sbit    IE1         =           TCON^3;
+  50      =1      sbit    IT1         =           TCON^2;
+  51      =1      sbit    IE0         =           TCON^1;
+  52      =1      sbit    IT0         =           TCON^0;
+  53      =1  
+  54      =1  sfr         TMOD        =           0x89;
+  55      =1      #define T1_GATE                 0x80
+  56      =1      #define T1_CT                   0x40
+  57      =1      #define T1_M1                   0x20
+  58      =1      #define T1_M0                   0x10
+  59      =1      #define T0_GATE                 0x08
+  60      =1      #define T0_CT                   0x04
+  61      =1      #define T0_M1                   0x02
+  62      =1      #define T0_M0                   0x01
+  63      =1  
+  64      =1  sfr         TL0         =           0x8a;
+  65      =1  sfr         TL1         =           0x8b;
+  66      =1  sfr         TH0         =           0x8c;
+  67      =1  sfr         TH1         =           0x8d;
+  68      =1  
+  69      =1  sfr         AUXR        =           0x8e;
+  70      =1      #define T0x12                   0x80
+  71      =1      #define T1x12                   0x40
+  72      =1      #define S1M0x6                  0x20
+  73      =1      #define T2R                     0x10
+  74      =1      #define T2_CT                   0x08
+  75      =1      #define T2x12                   0x04
+  76      =1      #define EXTRAM                  0x02
+  77      =1      #define S1BRT                   0x01
+  78      =1  
+  79      =1  sfr         INTCLKO     =           0x8f;
+  80      =1      #define EX4                     0x40
+  81      =1      #define EX3                     0x20
+  82      =1      #define EX2                     0x10
+  83      =1      #define T2CLKO                  0x04
+  84      =1      #define T1CLKO                  0x02
+  85      =1      #define T0CLKO                  0x01
+  86      =1  
+  87      =1  sfr         P1          =           0x90;
+  88      =1      sbit    P10         =           P1^0;
+  89      =1      sbit    P11         =           P1^1;
+  90      =1      sbit    P12         =           P1^2;
+  91      =1      sbit    P13         =           P1^3;
+  92      =1      sbit    P14         =           P1^4;
+  93      =1      sbit    P15         =           P1^5;
+  94      =1      sbit    P16         =           P1^6;
+  95      =1      sbit    P17         =           P1^7;
+  96      =1  
+  97      =1  sfr         P1M1        =           0x91;
+  98      =1  sfr         P1M0        =           0x92;
+  99      =1  sfr         P0M1        =           0x93;
+ 100      =1  sfr         P0M0        =           0x94;
+C51 COMPILER V9.60.0.0   WS2812                                                            12/13/2026 19:00:47 PAGE 3   
+
+ 101      =1  sfr         P2M1        =           0x95;
+ 102      =1  sfr         P2M0        =           0x96;
+ 103      =1  
+ 104      =1  sfr         SCON        =           0x98;
+ 105      =1      sbit    SM0         =           SCON^7;
+ 106      =1      sbit    SM1         =           SCON^6;
+ 107      =1      sbit    SM2         =           SCON^5;
+ 108      =1      sbit    REN         =           SCON^4;
+ 109      =1      sbit    TB8         =           SCON^3;
+ 110      =1      sbit    RB8         =           SCON^2;
+ 111      =1      sbit    TI          =           SCON^1;
+ 112      =1      sbit    RI          =           SCON^0;
+ 113      =1  
+ 114      =1  sfr         SBUF        =           0x99;
+ 115      =1  
+ 116      =1  sfr         S2CON       =           0x9a;
+ 117      =1      #define S2SM0                   0x80
+ 118      =1      #define S2SM1                   0x40
+ 119      =1      #define S2SM2                   0x20
+ 120      =1      #define S2REN                   0x10
+ 121      =1      #define S2TB8                   0x08
+ 122      =1      #define S2RB8                   0x04
+ 123      =1      #define S2TI                    0x02
+ 124      =1      #define S2RI                    0x01
+ 125      =1  
+ 126      =1  sfr         S2BUF       =           0x9b;
+ 127      =1  
+ 128      =1  sfr         IRCBAND     =           0x9d;
+ 129      =1      #define USBCKS                  0x80
+ 130      =1      #define USBCKS2                 0x40
+ 131      =1      #define HIRCSEL1                0x02
+ 132      =1      #define HIRCSEL0                0x01
+ 133      =1  
+ 134      =1  sfr         LIRTRIM     =           0x9e;
+ 135      =1  sfr         IRTRIM      =           0x9f;
+ 136      =1  
+ 137      =1  sfr         P2          =           0xa0;
+ 138      =1      sbit    P20         =           P2^0;
+ 139      =1      sbit    P21         =           P2^1;
+ 140      =1      sbit    P22         =           P2^2;
+ 141      =1      sbit    P23         =           P2^3;
+ 142      =1      sbit    P24         =           P2^4;
+ 143      =1      sbit    P25         =           P2^5;
+ 144      =1      sbit    P26         =           P2^6;
+ 145      =1      sbit    P27         =           P2^7;
+ 146      =1  
+ 147      =1  sfr         BUS_SPEED   =           0xa1;
+ 148      =1  
+ 149      =1  sfr         P_SW1       =           0xa2;
+ 150      =1      #define S1_S1                   0x80
+ 151      =1      #define S1_S0                   0x40
+ 152      =1      #define CAN_S1                  0x20
+ 153      =1      #define CAN_S0                  0x10
+ 154      =1      #define SPI_S1                  0x08
+ 155      =1      #define SPI_S0                  0x04
+ 156      =1      #define LIN_S1                  0x02
+ 157      =1      #define LIN_S0                  0x01
+ 158      =1  
+ 159      =1  sfr         VRTRIM      =           0xa6;
+ 160      =1  
+ 161      =1  sfr         IE          =           0xa8;
+ 162      =1      sbit    EA          =           IE^7;
+C51 COMPILER V9.60.0.0   WS2812                                                            12/13/2026 19:00:47 PAGE 4   
+
+ 163      =1      sbit    ELVD        =           IE^6;
+ 164      =1      sbit    EADC        =           IE^5;
+ 165      =1      sbit    ES          =           IE^4;
+ 166      =1      sbit    ET1         =           IE^3;
+ 167      =1      sbit    EX1         =           IE^2;
+ 168      =1      sbit    ET0         =           IE^1;
+ 169      =1      sbit    EX0         =           IE^0;
+ 170      =1  
+ 171      =1  sfr         SADDR       =           0xa9;
+ 172      =1  sfr         WKTCL       =           0xaa;
+ 173      =1  sfr         WKTCH       =           0xab;
+ 174      =1      #define WKTEN                   0x80
+ 175      =1  
+ 176      =1  sfr         S3CON       =           0xac;
+ 177      =1      #define S3SM0                   0x80
+ 178      =1      #define S3ST3                   0x40
+ 179      =1      #define S3SM2                   0x20
+ 180      =1      #define S3REN                   0x10
+ 181      =1      #define S3TB8                   0x08
+ 182      =1      #define S3RB8                   0x04
+ 183      =1      #define S3TI                    0x02
+ 184      =1      #define S3RI                    0x01
+ 185      =1  
+ 186      =1  sfr         S3BUF       =           0xad;
+ 187      =1  sfr         TA          =           0xae;
+ 188      =1  sfr         IE2         =           0xaf;
+ 189      =1      #define EUSB                    0x80
+ 190      =1      #define ET4                     0x40
+ 191      =1      #define ET3                     0x20
+ 192      =1      #define ES4                     0x10
+ 193      =1      #define ES3                     0x08
+ 194      =1      #define ET2                     0x04
+ 195      =1      #define ESPI                    0x02
+ 196      =1      #define ES2                     0x01
+ 197      =1  
+ 198      =1  sfr         P3          =           0xb0;
+ 199      =1      sbit    P30         =           P3^0;
+ 200      =1      sbit    P31         =           P3^1;
+ 201      =1      sbit    P32         =           P3^2;
+ 202      =1      sbit    P33         =           P3^3;
+ 203      =1      sbit    P34         =           P3^4;
+ 204      =1      sbit    P35         =           P3^5;
+ 205      =1      sbit    P36         =           P3^6;
+ 206      =1      sbit    P37         =           P3^7;
+ 207      =1  
+ 208      =1      sbit    RD          =           P3^7;
+ 209      =1      sbit    WR          =           P3^6;
+ 210      =1      sbit    T1          =           P3^5;
+ 211      =1      sbit    T0          =           P3^4;
+ 212      =1      sbit    INT1        =           P3^3;
+ 213      =1      sbit    INT0        =           P3^2;
+ 214      =1      sbit    TXD         =           P3^1;
+ 215      =1      sbit    RXD         =           P3^0;
+ 216      =1  
+ 217      =1  sfr         P3M1        =           0xb1;
+ 218      =1  sfr         P3M0        =           0xb2;
+ 219      =1  sfr         P4M1        =           0xb3;
+ 220      =1  sfr         P4M0        =           0xb4;
+ 221      =1  
+ 222      =1  sfr         IP2         =           0xb5;
+ 223      =1      #define PUSB                    0x80
+ 224      =1      #define PI2C                    0x40
+C51 COMPILER V9.60.0.0   WS2812                                                            12/13/2026 19:00:47 PAGE 5   
+
+ 225      =1      #define PCMP                    0x20
+ 226      =1      #define PX4                     0x10
+ 227      =1      #define PPWMB                   0x08
+ 228      =1      #define PPWMA                   0x04
+ 229      =1      #define PSPI                    0x02
+ 230      =1      #define PS2                     0x01
+ 231      =1  
+ 232      =1  sfr         IP2H        =           0xb6;
+ 233      =1      #define PUSBH                   0x80
+ 234      =1      #define PI2CH                   0x40
+ 235      =1      #define PCMPH                   0x20
+ 236      =1      #define PX4H                    0x10
+ 237      =1      #define PPWMBH                  0x08
+ 238      =1      #define PPWMAH                  0x04
+ 239      =1      #define PSPIH                   0x02
+ 240      =1      #define PS2H                    0x01
+ 241      =1  
+ 242      =1  sfr         IPH         =           0xb7;
+ 243      =1      #define PLVDH                   0x40
+ 244      =1      #define PADCH                   0x20
+ 245      =1      #define PSH                     0x10
+ 246      =1      #define PT1H                    0x08
+ 247      =1      #define PX1H                    0x04
+ 248      =1      #define PT0H                    0x02
+ 249      =1      #define PX0H                    0x01
+ 250      =1  
+ 251      =1  sfr         IP          =           0xb8;
+ 252      =1      sbit    PLVD        =           IP^6;
+ 253      =1      sbit    PADC        =           IP^5;
+ 254      =1      sbit    PS          =           IP^4;
+ 255      =1      sbit    PT1         =           IP^3;
+ 256      =1      sbit    PX1         =           IP^2;
+ 257      =1      sbit    PT0         =           IP^1;
+ 258      =1      sbit    PX0         =           IP^0;
+ 259      =1  
+ 260      =1  sfr         SADEN       =           0xb9;
+ 261      =1  
+ 262      =1  sfr         P_SW2       =           0xba;
+ 263      =1      #define EAXFR                   0x80
+ 264      =1      #define I2C_S1                  0x20
+ 265      =1      #define I2C_S0                  0x10
+ 266      =1      #define CMPO_S                  0x08
+ 267      =1      #define S4_S                    0x04
+ 268      =1      #define S3_S                    0x02
+ 269      =1      #define S2_S                    0x01
+ 270      =1  
+ 271      =1  sfr         ADC_CONTR   =           0xbc;
+ 272      =1      #define ADC_POWER               0x80
+ 273      =1      #define ADC_START               0x40
+ 274      =1      #define ADC_FLAG                0x20
+ 275      =1      #define ADC_EPWMT               0x10
+ 276      =1  
+ 277      =1  sfr         ADC_RES     =           0xbd;
+ 278      =1  sfr         ADC_RESL    =           0xbe;
+ 279      =1  
+ 280      =1  sfr         P4          =           0xc0;
+ 281      =1      sbit    P40         =           P4^0;
+ 282      =1      sbit    P41         =           P4^1;
+ 283      =1      sbit    P42         =           P4^2;
+ 284      =1      sbit    P43         =           P4^3;
+ 285      =1      sbit    P44         =           P4^4;
+ 286      =1      sbit    P45         =           P4^5;
+C51 COMPILER V9.60.0.0   WS2812                                                            12/13/2026 19:00:47 PAGE 6   
+
+ 287      =1      sbit    P46         =           P4^6;
+ 288      =1      sbit    P47         =           P4^7;
+ 289      =1  
+ 290      =1  sfr         WDT_CONTR   =           0xc1;
+ 291      =1      #define WDT_FLAG                0x80
+ 292      =1      #define EN_WDT                  0x20
+ 293      =1      #define CLR_WDT                 0x10
+ 294      =1      #define IDL_WDT                 0x08
+ 295      =1  
+ 296      =1  sfr         IAP_DATA    =           0xc2;
+ 297      =1  sfr         IAP_ADDRH   =           0xc3;
+ 298      =1  sfr         IAP_ADDRL   =           0xc4;
+ 299      =1  sfr         IAP_CMD     =           0xc5;
+ 300      =1  sfr         IAP_TRIG    =           0xc6;
+ 301      =1  
+ 302      =1  sfr         IAP_CONTR   =           0xc7;
+ 303      =1      #define IAPEN                   0x80
+ 304      =1      #define SWBS                    0x40
+ 305      =1      #define SWRST                   0x20
+ 306      =1      #define CMD_FAIL                0x10
+ 307      =1  
+ 308      =1  sfr         P5          =           0xc8;
+ 309      =1      sbit    P50         =           P5^0;
+ 310      =1      sbit    P51         =           P5^1;
+ 311      =1      sbit    P52         =           P5^2;
+ 312      =1      sbit    P53         =           P5^3;
+ 313      =1      sbit    P54         =           P5^4;
+ 314      =1      sbit    P55         =           P5^5;
+ 315      =1      sbit    P56         =           P5^6;
+ 316      =1      sbit    P57         =           P5^7;
+ 317      =1  
+ 318      =1  sfr         P5M1        =           0xc9;
+ 319      =1  sfr         P5M0        =           0xca;
+ 320      =1  sfr         P6M1        =           0xcb;
+ 321      =1  sfr         P6M0        =           0xcc;
+ 322      =1  
+ 323      =1  sfr         SPSTAT      =           0xcd;
+ 324      =1      #define SPIF                    0x80
+ 325      =1      #define WCOL                    0x40
+ 326      =1  
+ 327      =1  sfr         SPCTL       =           0xce;
+ 328      =1      #define SSIG                    0x80
+ 329      =1      #define SPEN                    0x40
+ 330      =1      #define DORD                    0x20
+ 331      =1      #define MSTR                    0x10
+ 332      =1      #define CPOL                    0x08
+ 333      =1      #define CPHA                    0x04
+ 334      =1      #define SPR1                    0x02
+ 335      =1      #define SPR0                    0x01
+ 336      =1  
+ 337      =1  sfr         SPDAT       =           0xcf;
+ 338      =1  
+ 339      =1  sfr         PSW         =           0xd0;
+ 340      =1      sbit    CY          =           PSW^7;
+ 341      =1      sbit    AC          =           PSW^6;
+ 342      =1      sbit    F0          =           PSW^5;
+ 343      =1      sbit    RS1         =           PSW^4;
+ 344      =1      sbit    RS0         =           PSW^3;
+ 345      =1      sbit    OV          =           PSW^2;
+ 346      =1      sbit    F1          =           PSW^1;
+ 347      =1      sbit    P           =           PSW^0;
+ 348      =1  
+C51 COMPILER V9.60.0.0   WS2812                                                            12/13/2026 19:00:47 PAGE 7   
+
+ 349      =1  sfr         T4T3M       =           0xd1;
+ 350      =1      #define T4R                     0x80
+ 351      =1      #define T4_CT                   0x40
+ 352      =1      #define T4x12                   0x20
+ 353      =1      #define T4CLKO                  0x10
+ 354      =1      #define T3R                     0x08
+ 355      =1      #define T3_CT                   0x04
+ 356      =1      #define T3x12                   0x02
+ 357      =1      #define T3CLKO                  0x01
+ 358      =1  
+ 359      =1  sfr         T4H         =           0xd2;
+ 360      =1  sfr         T4L         =           0xd3;
+ 361      =1  sfr         T3H         =           0xd4;
+ 362      =1  sfr         T3L         =           0xd5;
+ 363      =1  sfr         T2H         =           0xd6;
+ 364      =1  sfr         T2L         =           0xd7;
+ 365      =1  
+ 366      =1  sfr         T3T4M       =           0xd1;
+ 367      =1  sfr         TH4         =           0xd2;
+ 368      =1  sfr         TL4         =           0xd3;
+ 369      =1  sfr         TH3         =           0xd4;
+ 370      =1  sfr         TL3         =           0xd5;
+ 371      =1  sfr         TH2         =           0xd6;
+ 372      =1  sfr         TL2         =           0xd7;
+ 373      =1  
+ 374      =1  sfr         USBCLK      =           0xdc;
+ 375      =1  sfr         PLLCR       =           0xdc;
+ 376      =1  sfr         MDU32SR     =           0xdd;
+ 377      =1  
+ 378      =1  sfr         ADCCFG      =           0xde;
+ 379      =1      #define RESFMT                  0x20
+ 380      =1  
+ 381      =1  sfr         IP3         =           0xdf;
+ 382      =1      #define PRTC                    0x04
+ 383      =1      #define PS4                     0x02
+ 384      =1      #define PS3                     0x01
+ 385      =1  
+ 386      =1  sfr         ACC         =           0xe0;
+ 387      =1  sfr         P7M1        =           0xe1;
+ 388      =1  sfr         P7M0        =           0xe2;
+ 389      =1  sfr         DPS         =           0xe3;
+ 390      =1  sfr         DPL1        =           0xe4;
+ 391      =1  sfr         DPH1        =           0xe5;
+ 392      =1  
+ 393      =1  sfr         CMPCR1      =           0xe6;
+ 394      =1      #define CMPEN                   0x80
+ 395      =1      #define CMPIF                   0x40
+ 396      =1      #define PIE                     0x20
+ 397      =1      #define NIE                     0x10
+ 398      =1      #define CMPOE                   0x02
+ 399      =1      #define CMPRES                  0x01
+ 400      =1  
+ 401      =1  sfr         CMPCR2      =           0xe7;
+ 402      =1      #define INVCMPO                 0x80
+ 403      =1      #define DISFLT                  0x40
+ 404      =1  
+ 405      =1  sfr         P6          =           0xe8;
+ 406      =1      sbit    P60         =           P6^0;
+ 407      =1      sbit    P61         =           P6^1;
+ 408      =1      sbit    P62         =           P6^2;
+ 409      =1      sbit    P63         =           P6^3;
+ 410      =1      sbit    P64         =           P6^4;
+C51 COMPILER V9.60.0.0   WS2812                                                            12/13/2026 19:00:47 PAGE 8   
+
+ 411      =1      sbit    P65         =           P6^5;
+ 412      =1      sbit    P66         =           P6^6;
+ 413      =1      sbit    P67         =           P6^7;
+ 414      =1  
+ 415      =1  sfr         USBDAT      =           0xec;
+ 416      =1  sfr         MDU32CR     =           0xed;
+ 417      =1  
+ 418      =1  sfr         IP3H        =           0xee;
+ 419      =1      #define PRTCH                   0x04
+ 420      =1      #define PS4H                    0x02
+ 421      =1      #define PS3H                    0x01
+ 422      =1  
+ 423      =1  sfr         AUXINTIF    =           0xef;
+ 424      =1      #define INT4IF                  0x40
+ 425      =1      #define INT3IF                  0x20
+ 426      =1      #define INT2IF                  0x10
+ 427      =1      #define T4IF                    0x04
+ 428      =1      #define T3IF                    0x02
+ 429      =1      #define T2IF                    0x01
+ 430      =1  
+ 431      =1  sfr         B           =           0xf0;
+ 432      =1  
+ 433      =1  sfr         USBCON      =           0xf4;
+ 434      =1      #define ENUSB                   0x80
+ 435      =1      #define ENUSBRST                0x40
+ 436      =1      #define PS2M                    0x20
+ 437      =1      #define PUEN                    0x10
+ 438      =1      #define PDEN                    0x08
+ 439      =1      #define DFREC                   0x04
+ 440      =1      #define DP                      0x02
+ 441      =1      #define DM                      0x01
+ 442      =1  
+ 443      =1  sfr         IAP_TPS     =           0xf5;
+ 444      =1  
+ 445      =1  sfr         P7          =           0xf8;
+ 446      =1      sbit    P70         =           P7^0;
+ 447      =1      sbit    P71         =           P7^1;
+ 448      =1      sbit    P72         =           P7^2;
+ 449      =1      sbit    P73         =           P7^3;
+ 450      =1      sbit    P74         =           P7^4;
+ 451      =1      sbit    P75         =           P7^5;
+ 452      =1      sbit    P76         =           P7^6;
+ 453      =1      sbit    P77         =           P7^7;
+ 454      =1  
+ 455      =1  sfr         USBADR      =           0xfc;
+ 456      =1  
+ 457      =1  sfr         RSTCFG      =           0xff;
+ 458      =1      #define ENLVR                   0x40
+ 459      =1      #define P54RST                  0x10
+ 460      =1  
+ 461      =1  /////////////////////////////////////////////////
+ 462      =1  //
+ 463      =1  //»Áœ¬Ãÿ ‚π¶ƒ‹ºƒ¥Ê∆˜Œª”⁄¿©’πRAM«¯”Ú
+ 464      =1  //∑√Œ ’‚–©ºƒ¥Ê∆˜,–Ëœ»Ω´EAXFR…Ë÷√Œ™1,≤≈ø…’˝≥£∂¡–¥
+ 465      =1  //    EAXFR = 1;
+ 466      =1  //ªÚ’ﬂ
+ 467      =1  //    P_SW2 |= 0x80;
+ 468      =1  ///////////////////////////////////////////////////
+ 469      =1  
+ 470      =1  /////////////////////////////////////////////////
+ 471      =1  //FF00H-FFFFH
+ 472      =1  /////////////////////////////////////////////////
+C51 COMPILER V9.60.0.0   WS2812                                                            12/13/2026 19:00:47 PAGE 9   
+
+ 473      =1  
+ 474      =1  
+ 475      =1  
+ 476      =1  /////////////////////////////////////////////////
+ 477      =1  //FE00H-FEFFH
+ 478      =1  /////////////////////////////////////////////////
+ 479      =1  
+ 480      =1  #define     CLKSEL                  (*(unsigned char volatile xdata *)0xfe00)
+ 481      =1  #define     CLKDIV                  (*(unsigned char volatile xdata *)0xfe01)
+ 482      =1  #define     HIRCCR                  (*(unsigned char volatile xdata *)0xfe02)
+ 483      =1  #define     XOSCCR                  (*(unsigned char volatile xdata *)0xfe03)
+ 484      =1  #define     IRC32KCR                (*(unsigned char volatile xdata *)0xfe04)
+ 485      =1  #define     MCLKOCR                 (*(unsigned char volatile xdata *)0xfe05)
+ 486      =1  #define     IRCDB                   (*(unsigned char volatile xdata *)0xfe06)
+ 487      =1  #define     IRC48MCR                (*(unsigned char volatile xdata *)0xfe07)
+ 488      =1  #define     X32KCR                  (*(unsigned char volatile xdata *)0xfe08)
+ 489      =1  #define     HSCLKDIV                (*(unsigned char volatile xdata *)0xfe0b)
+ 490      =1  
+ 491      =1  #define     P0PU                    (*(unsigned char volatile xdata *)0xfe10)
+ 492      =1  #define     P1PU                    (*(unsigned char volatile xdata *)0xfe11)
+ 493      =1  #define     P2PU                    (*(unsigned char volatile xdata *)0xfe12)
+ 494      =1  #define     P3PU                    (*(unsigned char volatile xdata *)0xfe13)
+ 495      =1  #define     P4PU                    (*(unsigned char volatile xdata *)0xfe14)
+ 496      =1  #define     P5PU                    (*(unsigned char volatile xdata *)0xfe15)
+ 497      =1  #define     P6PU                    (*(unsigned char volatile xdata *)0xfe16)
+ 498      =1  #define     P7PU                    (*(unsigned char volatile xdata *)0xfe17)
+ 499      =1  #define     P0NCS                   (*(unsigned char volatile xdata *)0xfe18)
+ 500      =1  #define     P1NCS                   (*(unsigned char volatile xdata *)0xfe19)
+ 501      =1  #define     P2NCS                   (*(unsigned char volatile xdata *)0xfe1a)
+ 502      =1  #define     P3NCS                   (*(unsigned char volatile xdata *)0xfe1b)
+ 503      =1  #define     P4NCS                   (*(unsigned char volatile xdata *)0xfe1c)
+ 504      =1  #define     P5NCS                   (*(unsigned char volatile xdata *)0xfe1d)
+ 505      =1  #define     P6NCS                   (*(unsigned char volatile xdata *)0xfe1e)
+ 506      =1  #define     P7NCS                   (*(unsigned char volatile xdata *)0xfe1f)
+ 507      =1  #define     P0SR                    (*(unsigned char volatile xdata *)0xfe20)
+ 508      =1  #define     P1SR                    (*(unsigned char volatile xdata *)0xfe21)
+ 509      =1  #define     P2SR                    (*(unsigned char volatile xdata *)0xfe22)
+ 510      =1  #define     P3SR                    (*(unsigned char volatile xdata *)0xfe23)
+ 511      =1  #define     P4SR                    (*(unsigned char volatile xdata *)0xfe24)
+ 512      =1  #define     P5SR                    (*(unsigned char volatile xdata *)0xfe25)
+ 513      =1  #define     P6SR                    (*(unsigned char volatile xdata *)0xfe26)
+ 514      =1  #define     P7SR                    (*(unsigned char volatile xdata *)0xfe27)
+ 515      =1  #define     P0DR                    (*(unsigned char volatile xdata *)0xfe28)
+ 516      =1  #define     P1DR                    (*(unsigned char volatile xdata *)0xfe29)
+ 517      =1  #define     P2DR                    (*(unsigned char volatile xdata *)0xfe2a)
+ 518      =1  #define     P3DR                    (*(unsigned char volatile xdata *)0xfe2b)
+ 519      =1  #define     P4DR                    (*(unsigned char volatile xdata *)0xfe2c)
+ 520      =1  #define     P5DR                    (*(unsigned char volatile xdata *)0xfe2d)
+ 521      =1  #define     P6DR                    (*(unsigned char volatile xdata *)0xfe2e)
+ 522      =1  #define     P7DR                    (*(unsigned char volatile xdata *)0xfe2f)
+ 523      =1  #define     P0IE                    (*(unsigned char volatile xdata *)0xfe30)
+ 524      =1  #define     P1IE                    (*(unsigned char volatile xdata *)0xfe31)
+ 525      =1  #define     P2IE                    (*(unsigned char volatile xdata *)0xfe32)
+ 526      =1  #define     P3IE                    (*(unsigned char volatile xdata *)0xfe33)
+ 527      =1  #define     P4IE                    (*(unsigned char volatile xdata *)0xfe34)
+ 528      =1  #define     P5IE                    (*(unsigned char volatile xdata *)0xfe35)
+ 529      =1  #define     P6IE                    (*(unsigned char volatile xdata *)0xfe36)
+ 530      =1  #define     P7IE                    (*(unsigned char volatile xdata *)0xfe37)
+ 531      =1  #define     P0PD                    (*(unsigned char volatile xdata *)0xfe40)
+ 532      =1  #define     P1PD                    (*(unsigned char volatile xdata *)0xfe41)
+ 533      =1  #define     P2PD                    (*(unsigned char volatile xdata *)0xfe42)
+ 534      =1  #define     P3PD                    (*(unsigned char volatile xdata *)0xfe43)
+C51 COMPILER V9.60.0.0   WS2812                                                            12/13/2026 19:00:47 PAGE 10  
+
+ 535      =1  #define     P4PD                    (*(unsigned char volatile xdata *)0xfe44)
+ 536      =1  #define     P5PD                    (*(unsigned char volatile xdata *)0xfe45)
+ 537      =1  #define     P6PD                    (*(unsigned char volatile xdata *)0xfe46)
+ 538      =1  #define     P7PD                    (*(unsigned char volatile xdata *)0xfe47)
+ 539      =1  
+ 540      =1  #define     LCMIFCFG                (*(unsigned char volatile xdata *)0xfe50)
+ 541      =1  #define     LCMIFCFG2               (*(unsigned char volatile xdata *)0xfe51)
+ 542      =1  #define     LCMIFCR                 (*(unsigned char volatile xdata *)0xfe52)
+ 543      =1  #define     LCMIFSTA                (*(unsigned char volatile xdata *)0xfe53)
+ 544      =1  #define     LCMIFDATL               (*(unsigned char volatile xdata *)0xfe54)
+ 545      =1  #define     LCMIFDATH               (*(unsigned char volatile xdata *)0xfe55)
+ 546      =1  
+ 547      =1  #define     RTCCR                   (*(unsigned char volatile xdata *)0xfe60)
+ 548      =1  #define     RTCCFG                  (*(unsigned char volatile xdata *)0xfe61)
+ 549      =1  #define     RTCIEN                  (*(unsigned char volatile xdata *)0xfe62)
+ 550      =1  #define     RTCIF                   (*(unsigned char volatile xdata *)0xfe63)
+ 551      =1  #define     ALAHOUR                 (*(unsigned char volatile xdata *)0xfe64)
+ 552      =1  #define     ALAMIN                  (*(unsigned char volatile xdata *)0xfe65)
+ 553      =1  #define     ALASEC                  (*(unsigned char volatile xdata *)0xfe66)
+ 554      =1  #define     ALASSEC                 (*(unsigned char volatile xdata *)0xfe67)
+ 555      =1  #define     INIYEAR                 (*(unsigned char volatile xdata *)0xfe68)
+ 556      =1  #define     INIMONTH                (*(unsigned char volatile xdata *)0xfe69)
+ 557      =1  #define     INIDAY                  (*(unsigned char volatile xdata *)0xfe6a)
+ 558      =1  #define     INIHOUR                 (*(unsigned char volatile xdata *)0xfe6b)
+ 559      =1  #define     INIMIN                  (*(unsigned char volatile xdata *)0xfe6c)
+ 560      =1  #define     INISEC                  (*(unsigned char volatile xdata *)0xfe6d)
+ 561      =1  #define     INISSEC                 (*(unsigned char volatile xdata *)0xfe6e)
+ 562      =1  #define     INIWEEK                 (*(unsigned char volatile xdata *)0xfe6f)
+ 563      =1  #define     WEEK                    (*(unsigned char volatile xdata *)0xfe6f)
+ 564      =1  #define     YEAR                    (*(unsigned char volatile xdata *)0xfe70)
+ 565      =1  #define     MONTH                   (*(unsigned char volatile xdata *)0xfe71)
+ 566      =1  #define     DAY                     (*(unsigned char volatile xdata *)0xfe72)
+ 567      =1  #define     HOUR                    (*(unsigned char volatile xdata *)0xfe73)
+ 568      =1  #define     MIN                     (*(unsigned char volatile xdata *)0xfe74)
+ 569      =1  #define     SEC                     (*(unsigned char volatile xdata *)0xfe75)
+ 570      =1  #define     SSEC                    (*(unsigned char volatile xdata *)0xfe76)
+ 571      =1  
+ 572      =1  #define     T11CR                   (*(unsigned char volatile xdata *)0xfe78)
+ 573      =1  #define     T11PS                   (*(unsigned char volatile xdata *)0xfe79)
+ 574      =1  #define     T11H                    (*(unsigned char volatile xdata *)0xfe7a)
+ 575      =1  #define     T11L                    (*(unsigned char volatile xdata *)0xfe7b)
+ 576      =1  
+ 577      =1  #define     I2CCFG                  (*(unsigned char volatile xdata *)0xfe80)
+ 578      =1  #define     I2CMSCR                 (*(unsigned char volatile xdata *)0xfe81)
+ 579      =1  #define     I2CMSST                 (*(unsigned char volatile xdata *)0xfe82)
+ 580      =1  #define     I2CSLCR                 (*(unsigned char volatile xdata *)0xfe83)
+ 581      =1  #define     I2CSLST                 (*(unsigned char volatile xdata *)0xfe84)
+ 582      =1  #define     I2CSLADR                (*(unsigned char volatile xdata *)0xfe85)
+ 583      =1  #define     I2CTXD                  (*(unsigned char volatile xdata *)0xfe86)
+ 584      =1  #define     I2CRXD                  (*(unsigned char volatile xdata *)0xfe87)
+ 585      =1  #define     I2CMSAUX                (*(unsigned char volatile xdata *)0xfe88)
+ 586      =1  
+ 587      =1  #define     RSTFLAG                 (*(unsigned char volatile xdata *)0xfe99)
+ 588      =1  
+ 589      =1  #define     TM0PS                   (*(unsigned char volatile xdata *)0xfea0)
+ 590      =1  #define     TM1PS                   (*(unsigned char volatile xdata *)0xfea1)
+ 591      =1  #define     TM2PS                   (*(unsigned char volatile xdata *)0xfea2)
+ 592      =1  #define     TM3PS                   (*(unsigned char volatile xdata *)0xfea3)
+ 593      =1  #define     TM4PS                   (*(unsigned char volatile xdata *)0xfea4)
+ 594      =1  #define     ADCTIM                  (*(unsigned char volatile xdata *)0xfea8)
+ 595      =1  #define     T3T4PIN                 (*(unsigned char volatile xdata *)0xfeac)
+ 596      =1  #define     ADCEXCFG                (*(unsigned char volatile xdata *)0xfead)
+C51 COMPILER V9.60.0.0   WS2812                                                            12/13/2026 19:00:47 PAGE 11  
+
+ 597      =1  #define     CMPEXCFG                (*(unsigned char volatile xdata *)0xfeae)
+ 598      =1  
+ 599      =1  #define     PWM1_ETRPS              (*(unsigned char volatile xdata *)0xfeb0)
+ 600      =1  #define     PWM1_ENO                (*(unsigned char volatile xdata *)0xfeb1)
+ 601      =1  #define     PWM1_PS                 (*(unsigned char volatile xdata *)0xfeb2)
+ 602      =1  #define     PWM1_IOAUX              (*(unsigned char volatile xdata *)0xfeb3)
+ 603      =1  #define     PWM2_ETRPS              (*(unsigned char volatile xdata *)0xfeb4)
+ 604      =1  #define     PWM2_ENO                (*(unsigned char volatile xdata *)0xfeb5)
+ 605      =1  #define     PWM2_PS                 (*(unsigned char volatile xdata *)0xfeb6)
+ 606      =1  #define     PWM2_IOAUX              (*(unsigned char volatile xdata *)0xfeb7)
+ 607      =1  
+ 608      =1  #define     PWM1_CR1                (*(unsigned char volatile xdata *)0xfec0)
+ 609      =1  #define     PWM1_CR2                (*(unsigned char volatile xdata *)0xfec1)
+ 610      =1  #define     PWM1_SMCR               (*(unsigned char volatile xdata *)0xfec2)
+ 611      =1  #define     PWM1_ETR                (*(unsigned char volatile xdata *)0xfec3)
+ 612      =1  #define     PWM1_IER                (*(unsigned char volatile xdata *)0xfec4)
+ 613      =1  #define     PWM1_SR1                (*(unsigned char volatile xdata *)0xfec5)
+ 614      =1  #define     PWM1_SR2                (*(unsigned char volatile xdata *)0xfec6)
+ 615      =1  #define     PWM1_EGR                (*(unsigned char volatile xdata *)0xfec7)
+ 616      =1  #define     PWM1_CCMR1              (*(unsigned char volatile xdata *)0xfec8)
+ 617      =1  #define     PWM1_CCMR2              (*(unsigned char volatile xdata *)0xfec9)
+ 618      =1  #define     PWM1_CCMR3              (*(unsigned char volatile xdata *)0xfeca)
+ 619      =1  #define     PWM1_CCMR4              (*(unsigned char volatile xdata *)0xfecb)
+ 620      =1  #define     PWM1_CCER1              (*(unsigned char volatile xdata *)0xfecc)
+ 621      =1  #define     PWM1_CCER2              (*(unsigned char volatile xdata *)0xfecd)
+ 622      =1  #define     PWM1_CNTR               (*(unsigned  int volatile xdata *)0xfece)
+ 623      =1  #define     PWM1_CNTRH              (*(unsigned char volatile xdata *)0xfece)
+ 624      =1  #define     PWM1_CNTRL              (*(unsigned char volatile xdata *)0xfecf)
+ 625      =1  #define     PWM1_PSCR               (*(unsigned  int volatile xdata *)0xfed0)
+ 626      =1  #define     PWM1_PSCRH              (*(unsigned char volatile xdata *)0xfed0)
+ 627      =1  #define     PWM1_PSCRL              (*(unsigned char volatile xdata *)0xfed1)
+ 628      =1  #define     PWM1_ARR                (*(unsigned  int volatile xdata *)0xfed2)
+ 629      =1  #define     PWM1_ARRH               (*(unsigned char volatile xdata *)0xfed2)
+ 630      =1  #define     PWM1_ARRL               (*(unsigned char volatile xdata *)0xfed3)
+ 631      =1  #define     PWM1_RCR                (*(unsigned char volatile xdata *)0xfed4)
+ 632      =1  #define     PWM1_CCR1               (*(unsigned  int volatile xdata *)0xfed5)
+ 633      =1  #define     PWM1_CCR1H              (*(unsigned char volatile xdata *)0xfed5)
+ 634      =1  #define     PWM1_CCR1L              (*(unsigned char volatile xdata *)0xfed6)
+ 635      =1  #define     PWM1_CCR2               (*(unsigned  int volatile xdata *)0xfed7)
+ 636      =1  #define     PWM1_CCR2H              (*(unsigned char volatile xdata *)0xfed7)
+ 637      =1  #define     PWM1_CCR2L              (*(unsigned char volatile xdata *)0xfed8)
+ 638      =1  #define     PWM1_CCR3               (*(unsigned  int volatile xdata *)0xfed9)
+ 639      =1  #define     PWM1_CCR3H              (*(unsigned char volatile xdata *)0xfed9)
+ 640      =1  #define     PWM1_CCR3L              (*(unsigned char volatile xdata *)0xfeda)
+ 641      =1  #define     PWM1_CCR4               (*(unsigned  int volatile xdata *)0xfedb)
+ 642      =1  #define     PWM1_CCR4H              (*(unsigned char volatile xdata *)0xfedb)
+ 643      =1  #define     PWM1_CCR4L              (*(unsigned char volatile xdata *)0xfedc)
+ 644      =1  #define     PWM1_BKR                (*(unsigned char volatile xdata *)0xfedd)
+ 645      =1  #define     PWM1_DTR                (*(unsigned char volatile xdata *)0xfede)
+ 646      =1  #define     PWM1_OISR               (*(unsigned char volatile xdata *)0xfedf)
+ 647      =1  
+ 648      =1  #define     PWM2_CR1                (*(unsigned char volatile xdata *)0xfee0)
+ 649      =1  #define     PWM2_CR2                (*(unsigned char volatile xdata *)0xfee1)
+ 650      =1  #define     PWM2_SMCR               (*(unsigned char volatile xdata *)0xfee2)
+ 651      =1  #define     PWM2_ETR                (*(unsigned char volatile xdata *)0xfee3)
+ 652      =1  #define     PWM2_IER                (*(unsigned char volatile xdata *)0xfee4)
+ 653      =1  #define     PWM2_SR1                (*(unsigned char volatile xdata *)0xfee5)
+ 654      =1  #define     PWM2_SR2                (*(unsigned char volatile xdata *)0xfee6)
+ 655      =1  #define     PWM2_EGR                (*(unsigned char volatile xdata *)0xfee7)
+ 656      =1  #define     PWM2_CCMR1              (*(unsigned char volatile xdata *)0xfee8)
+ 657      =1  #define     PWM2_CCMR2              (*(unsigned char volatile xdata *)0xfee9)
+ 658      =1  #define     PWM2_CCMR3              (*(unsigned char volatile xdata *)0xfeea)
+C51 COMPILER V9.60.0.0   WS2812                                                            12/13/2026 19:00:47 PAGE 12  
+
+ 659      =1  #define     PWM2_CCMR4              (*(unsigned char volatile xdata *)0xfeeb)
+ 660      =1  #define     PWM2_CCER1              (*(unsigned char volatile xdata *)0xfeec)
+ 661      =1  #define     PWM2_CCER2              (*(unsigned char volatile xdata *)0xfeed)
+ 662      =1  #define     PWM2_CNTR               (*(unsigned  int volatile xdata *)0xfeee)
+ 663      =1  #define     PWM2_CNTRH              (*(unsigned char volatile xdata *)0xfeee)
+ 664      =1  #define     PWM2_CNTRL              (*(unsigned char volatile xdata *)0xfeef)
+ 665      =1  #define     PWM2_PSCR               (*(unsigned  int volatile xdata *)0xfef0)
+ 666      =1  #define     PWM2_PSCRH              (*(unsigned char volatile xdata *)0xfef0)
+ 667      =1  #define     PWM2_PSCRL              (*(unsigned char volatile xdata *)0xfef1)
+ 668      =1  #define     PWM2_ARR                (*(unsigned  int volatile xdata *)0xfef2)
+ 669      =1  #define     PWM2_ARRH               (*(unsigned char volatile xdata *)0xfef2)
+ 670      =1  #define     PWM2_ARRL               (*(unsigned char volatile xdata *)0xfef3)
+ 671      =1  #define     PWM2_RCR                (*(unsigned char volatile xdata *)0xfef4)
+ 672      =1  #define     PWM2_CCR1               (*(unsigned  int volatile xdata *)0xfef5)
+ 673      =1  #define     PWM2_CCR1H              (*(unsigned char volatile xdata *)0xfef5)
+ 674      =1  #define     PWM2_CCR1L              (*(unsigned char volatile xdata *)0xfef6)
+ 675      =1  #define     PWM2_CCR2               (*(unsigned  int volatile xdata *)0xfef7)
+ 676      =1  #define     PWM2_CCR2H              (*(unsigned char volatile xdata *)0xfef7)
+ 677      =1  #define     PWM2_CCR2L              (*(unsigned char volatile xdata *)0xfef8)
+ 678      =1  #define     PWM2_CCR3               (*(unsigned  int volatile xdata *)0xfef9)
+ 679      =1  #define     PWM2_CCR3H              (*(unsigned char volatile xdata *)0xfef9)
+ 680      =1  #define     PWM2_CCR3L              (*(unsigned char volatile xdata *)0xfefa)
+ 681      =1  #define     PWM2_CCR4               (*(unsigned  int volatile xdata *)0xfefb)
+ 682      =1  #define     PWM2_CCR4H              (*(unsigned char volatile xdata *)0xfefb)
+ 683      =1  #define     PWM2_CCR4L              (*(unsigned char volatile xdata *)0xfefc)
+ 684      =1  #define     PWM2_BKR                (*(unsigned char volatile xdata *)0xfefd)
+ 685      =1  #define     PWM2_DTR                (*(unsigned char volatile xdata *)0xfefe)
+ 686      =1  #define     PWM2_OISR               (*(unsigned char volatile xdata *)0xfeff)
+ 687      =1  
+ 688      =1  #define     PWMA_ETRPS              (*(unsigned char volatile xdata *)0xfeb0)
+ 689      =1  #define     PWMA_ENO                (*(unsigned char volatile xdata *)0xfeb1)
+ 690      =1  #define     PWMA_PS                 (*(unsigned char volatile xdata *)0xfeb2)
+ 691      =1  #define     PWMA_IOAUX              (*(unsigned char volatile xdata *)0xfeb3)
+ 692      =1  #define     PWMB_ETRPS              (*(unsigned char volatile xdata *)0xfeb4)
+ 693      =1  #define     PWMB_ENO                (*(unsigned char volatile xdata *)0xfeb5)
+ 694      =1  #define     PWMB_PS                 (*(unsigned char volatile xdata *)0xfeb6)
+ 695      =1  #define     PWMB_IOAUX              (*(unsigned char volatile xdata *)0xfeb7)
+ 696      =1  
+ 697      =1  #define     PWMA_CR1                (*(unsigned char volatile xdata *)0xfec0)
+ 698      =1  #define     PWMA_CR2                (*(unsigned char volatile xdata *)0xfec1)
+ 699      =1  #define     PWMA_SMCR               (*(unsigned char volatile xdata *)0xfec2)
+ 700      =1  #define     PWMA_ETR                (*(unsigned char volatile xdata *)0xfec3)
+ 701      =1  #define     PWMA_IER                (*(unsigned char volatile xdata *)0xfec4)
+ 702      =1  #define     PWMA_SR1                (*(unsigned char volatile xdata *)0xfec5)
+ 703      =1  #define     PWMA_SR2                (*(unsigned char volatile xdata *)0xfec6)
+ 704      =1  #define     PWMA_EGR                (*(unsigned char volatile xdata *)0xfec7)
+ 705      =1  #define     PWMA_CCMR1              (*(unsigned char volatile xdata *)0xfec8)
+ 706      =1  #define     PWMA_CCMR2              (*(unsigned char volatile xdata *)0xfec9)
+ 707      =1  #define     PWMA_CCMR3              (*(unsigned char volatile xdata *)0xfeca)
+ 708      =1  #define     PWMA_CCMR4              (*(unsigned char volatile xdata *)0xfecb)
+ 709      =1  #define     PWMA_CCER1              (*(unsigned char volatile xdata *)0xfecc)
+ 710      =1  #define     PWMA_CCER2              (*(unsigned char volatile xdata *)0xfecd)
+ 711      =1  #define     PWMA_CNTR               (*(unsigned  int volatile xdata *)0xfece)
+ 712      =1  #define     PWMA_CNTRH              (*(unsigned char volatile xdata *)0xfece)
+ 713      =1  #define     PWMA_CNTRL              (*(unsigned char volatile xdata *)0xfecf)
+ 714      =1  #define     PWMA_PSCR               (*(unsigned  int volatile xdata *)0xfed0)
+ 715      =1  #define     PWMA_PSCRH              (*(unsigned char volatile xdata *)0xfed0)
+ 716      =1  #define     PWMA_PSCRL              (*(unsigned char volatile xdata *)0xfed1)
+ 717      =1  #define     PWMA_ARR                (*(unsigned  int volatile xdata *)0xfed2)
+ 718      =1  #define     PWMA_ARRH               (*(unsigned char volatile xdata *)0xfed2)
+ 719      =1  #define     PWMA_ARRL               (*(unsigned char volatile xdata *)0xfed3)
+ 720      =1  #define     PWMA_RCR                (*(unsigned char volatile xdata *)0xfed4)
+C51 COMPILER V9.60.0.0   WS2812                                                            12/13/2026 19:00:47 PAGE 13  
+
+ 721      =1  #define     PWMA_CCR1               (*(unsigned  int volatile xdata *)0xfed5)
+ 722      =1  #define     PWMA_CCR1H              (*(unsigned char volatile xdata *)0xfed5)
+ 723      =1  #define     PWMA_CCR1L              (*(unsigned char volatile xdata *)0xfed6)
+ 724      =1  #define     PWMA_CCR2               (*(unsigned  int volatile xdata *)0xfed7)
+ 725      =1  #define     PWMA_CCR2H              (*(unsigned char volatile xdata *)0xfed7)
+ 726      =1  #define     PWMA_CCR2L              (*(unsigned char volatile xdata *)0xfed8)
+ 727      =1  #define     PWMA_CCR3               (*(unsigned  int volatile xdata *)0xfed9)
+ 728      =1  #define     PWMA_CCR3H              (*(unsigned char volatile xdata *)0xfed9)
+ 729      =1  #define     PWMA_CCR3L              (*(unsigned char volatile xdata *)0xfeda)
+ 730      =1  #define     PWMA_CCR4               (*(unsigned  int volatile xdata *)0xfedb)
+ 731      =1  #define     PWMA_CCR4H              (*(unsigned char volatile xdata *)0xfedb)
+ 732      =1  #define     PWMA_CCR4L              (*(unsigned char volatile xdata *)0xfedc)
+ 733      =1  #define     PWMA_BKR                (*(unsigned char volatile xdata *)0xfedd)
+ 734      =1  #define     PWMA_DTR                (*(unsigned char volatile xdata *)0xfede)
+ 735      =1  #define     PWMA_OISR               (*(unsigned char volatile xdata *)0xfedf)
+ 736      =1  
+ 737      =1  #define     PWMB_CR1                (*(unsigned char volatile xdata *)0xfee0)
+ 738      =1  #define     PWMB_CR2                (*(unsigned char volatile xdata *)0xfee1)
+ 739      =1  #define     PWMB_SMCR               (*(unsigned char volatile xdata *)0xfee2)
+ 740      =1  #define     PWMB_ETR                (*(unsigned char volatile xdata *)0xfee3)
+ 741      =1  #define     PWMB_IER                (*(unsigned char volatile xdata *)0xfee4)
+ 742      =1  #define     PWMB_SR1                (*(unsigned char volatile xdata *)0xfee5)
+ 743      =1  #define     PWMB_SR2                (*(unsigned char volatile xdata *)0xfee6)
+ 744      =1  #define     PWMB_EGR                (*(unsigned char volatile xdata *)0xfee7)
+ 745      =1  #define     PWMB_CCMR1              (*(unsigned char volatile xdata *)0xfee8)
+ 746      =1  #define     PWMB_CCMR2              (*(unsigned char volatile xdata *)0xfee9)
+ 747      =1  #define     PWMB_CCMR3              (*(unsigned char volatile xdata *)0xfeea)
+ 748      =1  #define     PWMB_CCMR4              (*(unsigned char volatile xdata *)0xfeeb)
+ 749      =1  #define     PWMB_CCER1              (*(unsigned char volatile xdata *)0xfeec)
+ 750      =1  #define     PWMB_CCER2              (*(unsigned char volatile xdata *)0xfeed)
+ 751      =1  #define     PWMB_CNTR               (*(unsigned  int volatile xdata *)0xfeee)
+ 752      =1  #define     PWMB_CNTRH              (*(unsigned char volatile xdata *)0xfeee)
+ 753      =1  #define     PWMB_CNTRL              (*(unsigned char volatile xdata *)0xfeef)
+ 754      =1  #define     PWMB_PSCR               (*(unsigned  int volatile xdata *)0xfef0)
+ 755      =1  #define     PWMB_PSCRH              (*(unsigned char volatile xdata *)0xfef0)
+ 756      =1  #define     PWMB_PSCRL              (*(unsigned char volatile xdata *)0xfef1)
+ 757      =1  #define     PWMB_ARR                (*(unsigned  int volatile xdata *)0xfef2)
+ 758      =1  #define     PWMB_ARRH               (*(unsigned char volatile xdata *)0xfef2)
+ 759      =1  #define     PWMB_ARRL               (*(unsigned char volatile xdata *)0xfef3)
+ 760      =1  #define     PWMB_RCR                (*(unsigned char volatile xdata *)0xfef4)
+ 761      =1  #define     PWMB_CCR5               (*(unsigned  int volatile xdata *)0xfef5)
+ 762      =1  #define     PWMB_CCR5H              (*(unsigned char volatile xdata *)0xfef5)
+ 763      =1  #define     PWMB_CCR5L              (*(unsigned char volatile xdata *)0xfef6)
+ 764      =1  #define     PWMB_CCR6               (*(unsigned  int volatile xdata *)0xfef7)
+ 765      =1  #define     PWMB_CCR6H              (*(unsigned char volatile xdata *)0xfef7)
+ 766      =1  #define     PWMB_CCR6L              (*(unsigned char volatile xdata *)0xfef8)
+ 767      =1  #define     PWMB_CCR7               (*(unsigned  int volatile xdata *)0xfef9)
+ 768      =1  #define     PWMB_CCR7H              (*(unsigned char volatile xdata *)0xfef9)
+ 769      =1  #define     PWMB_CCR7L              (*(unsigned char volatile xdata *)0xfefa)
+ 770      =1  #define     PWMB_CCR8               (*(unsigned  int volatile xdata *)0xfefb)
+ 771      =1  #define     PWMB_CCR8H              (*(unsigned char volatile xdata *)0xfefb)
+ 772      =1  #define     PWMB_CCR8L              (*(unsigned char volatile xdata *)0xfefc)
+ 773      =1  #define     PWMB_BKR                (*(unsigned char volatile xdata *)0xfefd)
+ 774      =1  #define     PWMB_DTR                (*(unsigned char volatile xdata *)0xfefe)
+ 775      =1  #define     PWMB_OISR               (*(unsigned char volatile xdata *)0xfeff)
+ 776      =1  
+ 777      =1  /////////////////////////////////////////////////
+ 778      =1  //FD00H-FDFFH
+ 779      =1  /////////////////////////////////////////////////
+ 780      =1  
+ 781      =1  #define     P0INTE                  (*(unsigned char volatile xdata *)0xfd00)
+ 782      =1  #define     P1INTE                  (*(unsigned char volatile xdata *)0xfd01)
+C51 COMPILER V9.60.0.0   WS2812                                                            12/13/2026 19:00:47 PAGE 14  
+
+ 783      =1  #define     P2INTE                  (*(unsigned char volatile xdata *)0xfd02)
+ 784      =1  #define     P3INTE                  (*(unsigned char volatile xdata *)0xfd03)
+ 785      =1  #define     P4INTE                  (*(unsigned char volatile xdata *)0xfd04)
+ 786      =1  #define     P5INTE                  (*(unsigned char volatile xdata *)0xfd05)
+ 787      =1  #define     P6INTE                  (*(unsigned char volatile xdata *)0xfd06)
+ 788      =1  #define     P7INTE                  (*(unsigned char volatile xdata *)0xfd07)
+ 789      =1  #define     P0INTF                  (*(unsigned char volatile xdata *)0xfd10)
+ 790      =1  #define     P1INTF                  (*(unsigned char volatile xdata *)0xfd11)
+ 791      =1  #define     P2INTF                  (*(unsigned char volatile xdata *)0xfd12)
+ 792      =1  #define     P3INTF                  (*(unsigned char volatile xdata *)0xfd13)
+ 793      =1  #define     P4INTF                  (*(unsigned char volatile xdata *)0xfd14)
+ 794      =1  #define     P5INTF                  (*(unsigned char volatile xdata *)0xfd15)
+ 795      =1  #define     P6INTF                  (*(unsigned char volatile xdata *)0xfd16)
+ 796      =1  #define     P7INTF                  (*(unsigned char volatile xdata *)0xfd17)
+ 797      =1  #define     P0IM0                   (*(unsigned char volatile xdata *)0xfd20)
+ 798      =1  #define     P1IM0                   (*(unsigned char volatile xdata *)0xfd21)
+ 799      =1  #define     P2IM0                   (*(unsigned char volatile xdata *)0xfd22)
+ 800      =1  #define     P3IM0                   (*(unsigned char volatile xdata *)0xfd23)
+ 801      =1  #define     P4IM0                   (*(unsigned char volatile xdata *)0xfd24)
+ 802      =1  #define     P5IM0                   (*(unsigned char volatile xdata *)0xfd25)
+ 803      =1  #define     P6IM0                   (*(unsigned char volatile xdata *)0xfd26)
+ 804      =1  #define     P7IM0                   (*(unsigned char volatile xdata *)0xfd27)
+ 805      =1  #define     P0IM1                   (*(unsigned char volatile xdata *)0xfd30)
+ 806      =1  #define     P1IM1                   (*(unsigned char volatile xdata *)0xfd31)
+ 807      =1  #define     P2IM1                   (*(unsigned char volatile xdata *)0xfd32)
+ 808      =1  #define     P3IM1                   (*(unsigned char volatile xdata *)0xfd33)
+ 809      =1  #define     P4IM1                   (*(unsigned char volatile xdata *)0xfd34)
+ 810      =1  #define     P5IM1                   (*(unsigned char volatile xdata *)0xfd35)
+ 811      =1  #define     P6IM1                   (*(unsigned char volatile xdata *)0xfd36)
+ 812      =1  #define     P7IM1                   (*(unsigned char volatile xdata *)0xfd37)
+ 813      =1  #define     P0WKUE                  (*(unsigned char volatile xdata *)0xfd40)
+ 814      =1  #define     P1WKUE                  (*(unsigned char volatile xdata *)0xfd41)
+ 815      =1  #define     P2WKUE                  (*(unsigned char volatile xdata *)0xfd42)
+ 816      =1  #define     P3WKUE                  (*(unsigned char volatile xdata *)0xfd43)
+ 817      =1  #define     P4WKUE                  (*(unsigned char volatile xdata *)0xfd44)
+ 818      =1  #define     P5WKUE                  (*(unsigned char volatile xdata *)0xfd45)
+ 819      =1  #define     P6WKUE                  (*(unsigned char volatile xdata *)0xfd46)
+ 820      =1  #define     P7WKUE                  (*(unsigned char volatile xdata *)0xfd47)
+ 821      =1  
+ 822      =1  #define     PINIPL                  (*(unsigned char volatile xdata *)0xfd60)
+ 823      =1  #define     PINIPH                  (*(unsigned char volatile xdata *)0xfd61)
+ 824      =1  #define     P_SWX1                  (*(unsigned char volatile xdata *)0xfd69)
+ 825      =1  
+ 826      =1  #define     UR1TOCR                 (*(unsigned char volatile xdata *)0xfd70)
+ 827      =1  #define     UR1TOSR                 (*(unsigned char volatile xdata *)0xfd71)
+ 828      =1  #define     UR1TOTH                 (*(unsigned char volatile xdata *)0xfd72)
+ 829      =1  #define     UR1TOTL                 (*(unsigned char volatile xdata *)0xfd73)
+ 830      =1  #define     UR2TOCR                 (*(unsigned char volatile xdata *)0xfd74)
+ 831      =1  #define     UR2TOSR                 (*(unsigned char volatile xdata *)0xfd75)
+ 832      =1  #define     UR2TOTH                 (*(unsigned char volatile xdata *)0xfd76)
+ 833      =1  #define     UR2TOTL                 (*(unsigned char volatile xdata *)0xfd77)
+ 834      =1  
+ 835      =1  #define     SPITOCR                 (*(unsigned char volatile xdata *)0xfd80)
+ 836      =1  #define     SPITOSR                 (*(unsigned char volatile xdata *)0xfd81)
+ 837      =1  #define     SPITOTH                 (*(unsigned char volatile xdata *)0xfd82)
+ 838      =1  #define     SPITOTL                 (*(unsigned char volatile xdata *)0xfd83)
+ 839      =1  #define     I2CTOCR                 (*(unsigned char volatile xdata *)0xfd84)
+ 840      =1  #define     I2CTOSR                 (*(unsigned char volatile xdata *)0xfd85)
+ 841      =1  #define     I2CTOTH                 (*(unsigned char volatile xdata *)0xfd86)
+ 842      =1  #define     I2CTOTL                 (*(unsigned char volatile xdata *)0xfd87)
+ 843      =1  
+ 844      =1  #define     UR1TOTE                 (*(unsigned char volatile xdata *)0xfd88)
+C51 COMPILER V9.60.0.0   WS2812                                                            12/13/2026 19:00:47 PAGE 15  
+
+ 845      =1  #define     UR2TOTE                 (*(unsigned char volatile xdata *)0xfd89)
+ 846      =1  #define     SPITOTE                 (*(unsigned char volatile xdata *)0xfd8c)
+ 847      =1  #define     I2CTOTE                 (*(unsigned char volatile xdata *)0xfd8d)
+ 848      =1  
+ 849      =1  #define     CRECR                   (*(unsigned char volatile xdata *)0xfda8)
+ 850      =1  #define     CRECNTH                 (*(unsigned char volatile xdata *)0xfda9)
+ 851      =1  #define     CRECNTL                 (*(unsigned char volatile xdata *)0xfdaa)
+ 852      =1  #define     CRERES                  (*(unsigned char volatile xdata *)0xfdab)
+ 853      =1  
+ 854      =1  #define     USARTCR2                (*(unsigned char volatile xdata *)0xfdc1)
+ 855      =1  #define     USART2CR2               (*(unsigned char volatile xdata *)0xfdc9)
+ 856      =1  
+ 857      =1  #define     CHIPID                  ( (unsigned char volatile xdata *)0xfde0)
+ 858      =1  
+ 859      =1  #define     CHIPID0                 (*(unsigned char volatile xdata *)0xfde0)
+ 860      =1  #define     CHIPID1                 (*(unsigned char volatile xdata *)0xfde1)
+ 861      =1  #define     CHIPID2                 (*(unsigned char volatile xdata *)0xfde2)
+ 862      =1  #define     CHIPID3                 (*(unsigned char volatile xdata *)0xfde3)
+ 863      =1  #define     CHIPID4                 (*(unsigned char volatile xdata *)0xfde4)
+ 864      =1  #define     CHIPID5                 (*(unsigned char volatile xdata *)0xfde5)
+ 865      =1  #define     CHIPID6                 (*(unsigned char volatile xdata *)0xfde6)
+ 866      =1  #define     CHIPID7                 (*(unsigned char volatile xdata *)0xfde7)
+ 867      =1  #define     CHIPID8                 (*(unsigned char volatile xdata *)0xfde8)
+ 868      =1  #define     CHIPID9                 (*(unsigned char volatile xdata *)0xfde9)
+ 869      =1  #define     CHIPID10                (*(unsigned char volatile xdata *)0xfdea)
+ 870      =1  #define     CHIPID11                (*(unsigned char volatile xdata *)0xfdeb)
+ 871      =1  #define     CHIPID12                (*(unsigned char volatile xdata *)0xfdec)
+ 872      =1  #define     CHIPID13                (*(unsigned char volatile xdata *)0xfded)
+ 873      =1  #define     CHIPID14                (*(unsigned char volatile xdata *)0xfdee)
+ 874      =1  #define     CHIPID15                (*(unsigned char volatile xdata *)0xfdef)
+ 875      =1  #define     CHIPID16                (*(unsigned char volatile xdata *)0xfdf0)
+ 876      =1  #define     CHIPID17                (*(unsigned char volatile xdata *)0xfdf1)
+ 877      =1  #define     CHIPID18                (*(unsigned char volatile xdata *)0xfdf2)
+ 878      =1  #define     CHIPID19                (*(unsigned char volatile xdata *)0xfdf3)
+ 879      =1  #define     CHIPID20                (*(unsigned char volatile xdata *)0xfdf4)
+ 880      =1  #define     CHIPID21                (*(unsigned char volatile xdata *)0xfdf5)
+ 881      =1  #define     CHIPID22                (*(unsigned char volatile xdata *)0xfdf6)
+ 882      =1  #define     CHIPID23                (*(unsigned char volatile xdata *)0xfdf7)
+ 883      =1  #define     CHIPID24                (*(unsigned char volatile xdata *)0xfdf8)
+ 884      =1  #define     CHIPID25                (*(unsigned char volatile xdata *)0xfdf9)
+ 885      =1  #define     CHIPID26                (*(unsigned char volatile xdata *)0xfdfa)
+ 886      =1  #define     CHIPID27                (*(unsigned char volatile xdata *)0xfdfb)
+ 887      =1  #define     CHIPID28                (*(unsigned char volatile xdata *)0xfdfc)
+ 888      =1  #define     CHIPID29                (*(unsigned char volatile xdata *)0xfdfd)
+ 889      =1  #define     CHIPID30                (*(unsigned char volatile xdata *)0xfdfe)
+ 890      =1  #define     CHIPID31                (*(unsigned char volatile xdata *)0xfdff)
+ 891      =1  
+ 892      =1  /////////////////////////////////////////////////
+ 893      =1  //FC00H-FCFFH
+ 894      =1  /////////////////////////////////////////////////
+ 895      =1  
+ 896      =1  #define     MD3                     (*(unsigned char volatile xdata *)0xfcf0)
+ 897      =1  #define     MD2                     (*(unsigned char volatile xdata *)0xfcf1)
+ 898      =1  #define     MD1                     (*(unsigned char volatile xdata *)0xfcf2)
+ 899      =1  #define     MD0                     (*(unsigned char volatile xdata *)0xfcf3)
+ 900      =1  #define     MD5                     (*(unsigned char volatile xdata *)0xfcf4)
+ 901      =1  #define     MD4                     (*(unsigned char volatile xdata *)0xfcf5)
+ 902      =1  #define     ARCON                   (*(unsigned char volatile xdata *)0xfcf6)
+ 903      =1  #define     OPCON                   (*(unsigned char volatile xdata *)0xfcf7)
+ 904      =1  
+ 905      =1  /////////////////////////////////////////////////
+ 906      =1  //FB00H-FBFFH
+C51 COMPILER V9.60.0.0   WS2812                                                            12/13/2026 19:00:47 PAGE 16  
+
+ 907      =1  /////////////////////////////////////////////////
+ 908      =1  
+ 909      =1  #define     COMEN                   (*(unsigned char volatile xdata *)0xfb00)
+ 910      =1  #define     SEGENL                  (*(unsigned char volatile xdata *)0xfb01)
+ 911      =1  #define     SEGENH                  (*(unsigned char volatile xdata *)0xfb02)
+ 912      =1  #define     LEDCTRL                 (*(unsigned char volatile xdata *)0xfb03)
+ 913      =1  #define     LEDCKS                  (*(unsigned char volatile xdata *)0xfb04)
+ 914      =1  #define     COM0_DA_L               (*(unsigned char volatile xdata *)0xfb10)
+ 915      =1  #define     COM1_DA_L               (*(unsigned char volatile xdata *)0xfb11)
+ 916      =1  #define     COM2_DA_L               (*(unsigned char volatile xdata *)0xfb12)
+ 917      =1  #define     COM3_DA_L               (*(unsigned char volatile xdata *)0xfb13)
+ 918      =1  #define     COM4_DA_L               (*(unsigned char volatile xdata *)0xfb14)
+ 919      =1  #define     COM5_DA_L               (*(unsigned char volatile xdata *)0xfb15)
+ 920      =1  #define     COM6_DA_L               (*(unsigned char volatile xdata *)0xfb16)
+ 921      =1  #define     COM7_DA_L               (*(unsigned char volatile xdata *)0xfb17)
+ 922      =1  #define     COM0_DA_H               (*(unsigned char volatile xdata *)0xfb18)
+ 923      =1  #define     COM1_DA_H               (*(unsigned char volatile xdata *)0xfb19)
+ 924      =1  #define     COM2_DA_H               (*(unsigned char volatile xdata *)0xfb1a)
+ 925      =1  #define     COM3_DA_H               (*(unsigned char volatile xdata *)0xfb1b)
+ 926      =1  #define     COM4_DA_H               (*(unsigned char volatile xdata *)0xfb1c)
+ 927      =1  #define     COM5_DA_H               (*(unsigned char volatile xdata *)0xfb1d)
+ 928      =1  #define     COM6_DA_H               (*(unsigned char volatile xdata *)0xfb1e)
+ 929      =1  #define     COM7_DA_H               (*(unsigned char volatile xdata *)0xfb1f)
+ 930      =1  #define     COM0_DC_L               (*(unsigned char volatile xdata *)0xfb20)
+ 931      =1  #define     COM1_DC_L               (*(unsigned char volatile xdata *)0xfb21)
+ 932      =1  #define     COM2_DC_L               (*(unsigned char volatile xdata *)0xfb22)
+ 933      =1  #define     COM3_DC_L               (*(unsigned char volatile xdata *)0xfb23)
+ 934      =1  #define     COM4_DC_L               (*(unsigned char volatile xdata *)0xfb24)
+ 935      =1  #define     COM5_DC_L               (*(unsigned char volatile xdata *)0xfb25)
+ 936      =1  #define     COM6_DC_L               (*(unsigned char volatile xdata *)0xfb26)
+ 937      =1  #define     COM7_DC_L               (*(unsigned char volatile xdata *)0xfb27)
+ 938      =1  #define     COM0_DC_H               (*(unsigned char volatile xdata *)0xfb28)
+ 939      =1  #define     COM1_DC_H               (*(unsigned char volatile xdata *)0xfb29)
+ 940      =1  #define     COM2_DC_H               (*(unsigned char volatile xdata *)0xfb2a)
+ 941      =1  #define     COM3_DC_H               (*(unsigned char volatile xdata *)0xfb2b)
+ 942      =1  #define     COM4_DC_H               (*(unsigned char volatile xdata *)0xfb2c)
+ 943      =1  #define     COM5_DC_H               (*(unsigned char volatile xdata *)0xfb2d)
+ 944      =1  #define     COM6_DC_H               (*(unsigned char volatile xdata *)0xfb2e)
+ 945      =1  #define     COM7_DC_H               (*(unsigned char volatile xdata *)0xfb2f)
+ 946      =1  
+ 947      =1  #define     CRC16_CR                (*(unsigned char volatile xdata *)0xfb30)
+ 948      =1  #define     CRC16_DIN               (*(unsigned char volatile xdata *)0xfb31)
+ 949      =1  #define     CRC16_DOH               (*(unsigned char volatile xdata *)0xfb32)
+ 950      =1  #define     CRC16_DOL               (*(unsigned char volatile xdata *)0xfb33)
+ 951      =1  
+ 952      =1  #define     TSCHEN1                 (*(unsigned char volatile xdata *)0xfb40)
+ 953      =1  #define     TSCHEN2                 (*(unsigned char volatile xdata *)0xfb41)
+ 954      =1  #define     TSCFG1                  (*(unsigned char volatile xdata *)0xfb42)
+ 955      =1  #define     TSCFG2                  (*(unsigned char volatile xdata *)0xfb43)
+ 956      =1  #define     TSWUTC                  (*(unsigned char volatile xdata *)0xfb44)
+ 957      =1  #define     TSCTRL                  (*(unsigned char volatile xdata *)0xfb45)
+ 958      =1  #define     TSSTA1                  (*(unsigned char volatile xdata *)0xfb46)
+ 959      =1  #define     TSSTA2                  (*(unsigned char volatile xdata *)0xfb47)
+ 960      =1  #define     TSRT                    (*(unsigned char volatile xdata *)0xfb48)
+ 961      =1  #define     TSDAT                   (*(unsigned int  volatile xdata *)0xfb49)
+ 962      =1  #define     TSDATH                  (*(unsigned char volatile xdata *)0xfb49)
+ 963      =1  #define     TSDATL                  (*(unsigned char volatile xdata *)0xfb4A)
+ 964      =1  #define     TSTH00                  (*(unsigned int  volatile xdata *)0xfb50)
+ 965      =1  #define     TSTH00H                 (*(unsigned char volatile xdata *)0xfb50)
+ 966      =1  #define     TSTH00L                 (*(unsigned char volatile xdata *)0xfb51)
+ 967      =1  #define     TSTH01                  (*(unsigned int  volatile xdata *)0xfb52)
+ 968      =1  #define     TSTH01H                 (*(unsigned char volatile xdata *)0xfb52)
+C51 COMPILER V9.60.0.0   WS2812                                                            12/13/2026 19:00:47 PAGE 17  
+
+ 969      =1  #define     TSTH01L                 (*(unsigned char volatile xdata *)0xfb53)
+ 970      =1  #define     TSTH02                  (*(unsigned int  volatile xdata *)0xfb54)
+ 971      =1  #define     TSTH02H                 (*(unsigned char volatile xdata *)0xfb54)
+ 972      =1  #define     TSTH02L                 (*(unsigned char volatile xdata *)0xfb55)
+ 973      =1  #define     TSTH03                  (*(unsigned int  volatile xdata *)0xfb56)
+ 974      =1  #define     TSTH03H                 (*(unsigned char volatile xdata *)0xfb56)
+ 975      =1  #define     TSTH03L                 (*(unsigned char volatile xdata *)0xfb57)
+ 976      =1  #define     TSTH04                  (*(unsigned int  volatile xdata *)0xfb58)
+ 977      =1  #define     TSTH04H                 (*(unsigned char volatile xdata *)0xfb58)
+ 978      =1  #define     TSTH04L                 (*(unsigned char volatile xdata *)0xfb59)
+ 979      =1  #define     TSTH05                  (*(unsigned int  volatile xdata *)0xfb5a)
+ 980      =1  #define     TSTH05H                 (*(unsigned char volatile xdata *)0xfb5a)
+ 981      =1  #define     TSTH05L                 (*(unsigned char volatile xdata *)0xfb5b)
+ 982      =1  #define     TSTH06                  (*(unsigned int  volatile xdata *)0xfb5c)
+ 983      =1  #define     TSTH06H                 (*(unsigned char volatile xdata *)0xfb5c)
+ 984      =1  #define     TSTH06L                 (*(unsigned char volatile xdata *)0xfb5d)
+ 985      =1  #define     TSTH07                  (*(unsigned int  volatile xdata *)0xfb5e)
+ 986      =1  #define     TSTH07H                 (*(unsigned char volatile xdata *)0xfb5e)
+ 987      =1  #define     TSTH07L                 (*(unsigned char volatile xdata *)0xfb5f)
+ 988      =1  #define     TSTH08                  (*(unsigned int  volatile xdata *)0xfb60)
+ 989      =1  #define     TSTH08H                 (*(unsigned char volatile xdata *)0xfb60)
+ 990      =1  #define     TSTH08L                 (*(unsigned char volatile xdata *)0xfb61)
+ 991      =1  #define     TSTH09                  (*(unsigned int  volatile xdata *)0xfb62)
+ 992      =1  #define     TSTH09H                 (*(unsigned char volatile xdata *)0xfb62)
+ 993      =1  #define     TSTH09L                 (*(unsigned char volatile xdata *)0xfb63)
+ 994      =1  #define     TSTH10                  (*(unsigned int  volatile xdata *)0xfb64)
+ 995      =1  #define     TSTH10H                 (*(unsigned char volatile xdata *)0xfb64)
+ 996      =1  #define     TSTH10L                 (*(unsigned char volatile xdata *)0xfb65)
+ 997      =1  #define     TSTH11                  (*(unsigned int  volatile xdata *)0xfb66)
+ 998      =1  #define     TSTH11H                 (*(unsigned char volatile xdata *)0xfb66)
+ 999      =1  #define     TSTH11L                 (*(unsigned char volatile xdata *)0xfb67)
+1000      =1  #define     TSTH12                  (*(unsigned int  volatile xdata *)0xfb68)
+1001      =1  #define     TSTH12H                 (*(unsigned char volatile xdata *)0xfb68)
+1002      =1  #define     TSTH12L                 (*(unsigned char volatile xdata *)0xfb69)
+1003      =1  #define     TSTH13                  (*(unsigned int  volatile xdata *)0xfb6a)
+1004      =1  #define     TSTH13H                 (*(unsigned char volatile xdata *)0xfb6a)
+1005      =1  #define     TSTH13L                 (*(unsigned char volatile xdata *)0xfb6b)
+1006      =1  #define     TSTH14                  (*(unsigned int  volatile xdata *)0xfb6c)
+1007      =1  #define     TSTH14H                 (*(unsigned char volatile xdata *)0xfb6c)
+1008      =1  #define     TSTH14L                 (*(unsigned char volatile xdata *)0xfb6d)
+1009      =1  #define     TSTH15                  (*(unsigned int  volatile xdata *)0xfb6e)
+1010      =1  #define     TSTH15H                 (*(unsigned char volatile xdata *)0xfb6e)
+1011      =1  #define     TSTH15L                 (*(unsigned char volatile xdata *)0xfb6f)
+1012      =1  
+1013      =1  #define     LCDCFG                  (*(unsigned char volatile xdata *)0xfb80)
+1014      =1  #define     LCDCFG2                 (*(unsigned char volatile xdata *)0xfb81)
+1015      =1  #define     DBLEN                   (*(unsigned char volatile xdata *)0xfb82)
+1016      =1  #define     COMLENL                 (*(unsigned char volatile xdata *)0xfb83)
+1017      =1  #define     COMLENM                 (*(unsigned char volatile xdata *)0xfb84)
+1018      =1  #define     COMLENH                 (*(unsigned char volatile xdata *)0xfb85)
+1019      =1  #define     BLINKRATE               (*(unsigned char volatile xdata *)0xfb86)
+1020      =1  #define     LCDCR                   (*(unsigned char volatile xdata *)0xfb87)
+1021      =1  #define     COMON                   (*(unsigned char volatile xdata *)0xfb88)
+1022      =1  #define     SEGON1                  (*(unsigned char volatile xdata *)0xfb8a)
+1023      =1  #define     SEGON2                  (*(unsigned char volatile xdata *)0xfb8b)
+1024      =1  #define     SEGON3                  (*(unsigned char volatile xdata *)0xfb8c)
+1025      =1  #define     SEGON4                  (*(unsigned char volatile xdata *)0xfb8d)
+1026      =1  #define     SEGON5                  (*(unsigned char volatile xdata *)0xfb8e)
+1027      =1  #define     C0SEGV0                 (*(unsigned char volatile xdata *)0xfb90)
+1028      =1  #define     C0SEGV1                 (*(unsigned char volatile xdata *)0xfb91)
+1029      =1  #define     C0SEGV2                 (*(unsigned char volatile xdata *)0xfb92)
+1030      =1  #define     C0SEGV3                 (*(unsigned char volatile xdata *)0xfb93)
+C51 COMPILER V9.60.0.0   WS2812                                                            12/13/2026 19:00:47 PAGE 18  
+
+1031      =1  #define     C0SEGV4                 (*(unsigned char volatile xdata *)0xfb94)
+1032      =1  #define     C1SEGV0                 (*(unsigned char volatile xdata *)0xfb98)
+1033      =1  #define     C1SEGV1                 (*(unsigned char volatile xdata *)0xfb99)
+1034      =1  #define     C1SEGV2                 (*(unsigned char volatile xdata *)0xfb9a)
+1035      =1  #define     C1SEGV3                 (*(unsigned char volatile xdata *)0xfb9b)
+1036      =1  #define     C1SEGV4                 (*(unsigned char volatile xdata *)0xfb9c)
+1037      =1  #define     C2SEGV0                 (*(unsigned char volatile xdata *)0xfba0)
+1038      =1  #define     C2SEGV1                 (*(unsigned char volatile xdata *)0xfba1)
+1039      =1  #define     C2SEGV2                 (*(unsigned char volatile xdata *)0xfba2)
+1040      =1  #define     C2SEGV3                 (*(unsigned char volatile xdata *)0xfba3)
+1041      =1  #define     C2SEGV4                 (*(unsigned char volatile xdata *)0xfba4)
+1042      =1  #define     C3SEGV0                 (*(unsigned char volatile xdata *)0xfba8)
+1043      =1  #define     C3SEGV1                 (*(unsigned char volatile xdata *)0xfba9)
+1044      =1  #define     C3SEGV2                 (*(unsigned char volatile xdata *)0xfbaa)
+1045      =1  #define     C3SEGV3                 (*(unsigned char volatile xdata *)0xfbab)
+1046      =1  #define     C3SEGV4                 (*(unsigned char volatile xdata *)0xfbac)
+1047      =1  
+1048      =1  #define     HSPWMA_CFG              (*(unsigned char volatile xdata *)0xfbf0)
+1049      =1  #define     HSPWMA_ADR              (*(unsigned char volatile xdata *)0xfbf1)
+1050      =1  #define     HSPWMA_DAT              (*(unsigned char volatile xdata *)0xfbf2)
+1051      =1  
+1052      =1  #define     HSPWMB_CFG              (*(unsigned char volatile xdata *)0xfbf4)
+1053      =1  #define     HSPWMB_ADR              (*(unsigned char volatile xdata *)0xfbf5)
+1054      =1  #define     HSPWMB_DAT              (*(unsigned char volatile xdata *)0xfbf6)
+1055      =1  
+1056      =1  /////////////////////////////////////////////////
+1057      =1  //FA00H-FAFFH
+1058      =1  /////////////////////////////////////////////////
+1059      =1  
+1060      =1  #define     DMA_M2M_CFG             (*(unsigned char volatile xdata *)0xfa00)
+1061      =1  #define     DMA_M2M_CR              (*(unsigned char volatile xdata *)0xfa01)
+1062      =1  #define     DMA_M2M_STA             (*(unsigned char volatile xdata *)0xfa02)
+1063      =1  #define     DMA_M2M_AMT             (*(unsigned char volatile xdata *)0xfa03)
+1064      =1  #define     DMA_M2M_DONE            (*(unsigned char volatile xdata *)0xfa04)
+1065      =1  #define     DMA_M2M_TXAH            (*(unsigned char volatile xdata *)0xfa05)
+1066      =1  #define     DMA_M2M_TXAL            (*(unsigned char volatile xdata *)0xfa06)
+1067      =1  #define     DMA_M2M_RXAH            (*(unsigned char volatile xdata *)0xfa07)
+1068      =1  #define     DMA_M2M_RXAL            (*(unsigned char volatile xdata *)0xfa08)
+1069      =1  
+1070      =1  #define     DMA_ADC_CFG             (*(unsigned char volatile xdata *)0xfa10)
+1071      =1  #define     DMA_ADC_CR              (*(unsigned char volatile xdata *)0xfa11)
+1072      =1  #define     DMA_ADC_STA             (*(unsigned char volatile xdata *)0xfa12)
+1073      =1  #define     DMA_ADC_AMT             (*(unsigned char volatile xdata *)0xfa13)
+1074      =1  #define     DMA_ADC_DONE            (*(unsigned char volatile xdata *)0xfa24)
+1075      =1  #define     DMA_ADC_RXAH            (*(unsigned char volatile xdata *)0xfa17)
+1076      =1  #define     DMA_ADC_RXAL            (*(unsigned char volatile xdata *)0xfa18)
+1077      =1  #define     DMA_ADC_CFG2            (*(unsigned char volatile xdata *)0xfa19)
+1078      =1  #define     DMA_ADC_CHSW0           (*(unsigned char volatile xdata *)0xfa1a)
+1079      =1  #define     DMA_ADC_CHSW1           (*(unsigned char volatile xdata *)0xfa1b)
+1080      =1  #define     DMA_ADC_ITVH            (*(unsigned char volatile xdata *)0xfa1e)
+1081      =1  #define     DMA_ADC_ITVL            (*(unsigned char volatile xdata *)0xfa1f)
+1082      =1  
+1083      =1  #define     DMA_SPI_CFG             (*(unsigned char volatile xdata *)0xfa20)
+1084      =1  #define     DMA_SPI_CR              (*(unsigned char volatile xdata *)0xfa21)
+1085      =1  #define     DMA_SPI_STA             (*(unsigned char volatile xdata *)0xfa22)
+1086      =1  #define     DMA_SPI_AMT             (*(unsigned char volatile xdata *)0xfa23)
+1087      =1  #define     DMA_SPI_DONE            (*(unsigned char volatile xdata *)0xfa24)
+1088      =1  #define     DMA_SPI_TXAH            (*(unsigned char volatile xdata *)0xfa25)
+1089      =1  #define     DMA_SPI_TXAL            (*(unsigned char volatile xdata *)0xfa26)
+1090      =1  #define     DMA_SPI_RXAH            (*(unsigned char volatile xdata *)0xfa27)
+1091      =1  #define     DMA_SPI_RXAL            (*(unsigned char volatile xdata *)0xfa28)
+1092      =1  #define     DMA_SPI_CFG2            (*(unsigned char volatile xdata *)0xfa29)
+C51 COMPILER V9.60.0.0   WS2812                                                            12/13/2026 19:00:47 PAGE 19  
+
+1093      =1  #define     DMA_SPI_ITVH            (*(unsigned char volatile xdata *)0xfa2e)
+1094      =1  #define     DMA_SPI_ITVL            (*(unsigned char volatile xdata *)0xfa2f)
+1095      =1  
+1096      =1  #define     DMA_UR1T_CFG            (*(unsigned char volatile xdata *)0xfa30)
+1097      =1  #define     DMA_UR1T_CR             (*(unsigned char volatile xdata *)0xfa31)
+1098      =1  #define     DMA_UR1T_STA            (*(unsigned char volatile xdata *)0xfa32)
+1099      =1  #define     DMA_UR1T_AMT            (*(unsigned char volatile xdata *)0xfa33)
+1100      =1  #define     DMA_UR1T_DONE           (*(unsigned char volatile xdata *)0xfa34)
+1101      =1  #define     DMA_UR1T_TXAH           (*(unsigned char volatile xdata *)0xfa35)
+1102      =1  #define     DMA_UR1T_TXAL           (*(unsigned char volatile xdata *)0xfa36)
+1103      =1  #define     DMA_UR1R_CFG            (*(unsigned char volatile xdata *)0xfa38)
+1104      =1  #define     DMA_UR1R_CR             (*(unsigned char volatile xdata *)0xfa39)
+1105      =1  #define     DMA_UR1R_STA            (*(unsigned char volatile xdata *)0xfa3a)
+1106      =1  #define     DMA_UR1R_AMT            (*(unsigned char volatile xdata *)0xfa3b)
+1107      =1  #define     DMA_UR1R_DONE           (*(unsigned char volatile xdata *)0xfa3c)
+1108      =1  #define     DMA_UR1R_RXAH           (*(unsigned char volatile xdata *)0xfa3d)
+1109      =1  #define     DMA_UR1R_RXAL           (*(unsigned char volatile xdata *)0xfa3e)
+1110      =1  
+1111      =1  #define     DMA_UR2T_CFG            (*(unsigned char volatile xdata *)0xfa40)
+1112      =1  #define     DMA_UR2T_CR             (*(unsigned char volatile xdata *)0xfa41)
+1113      =1  #define     DMA_UR2T_STA            (*(unsigned char volatile xdata *)0xfa42)
+1114      =1  #define     DMA_UR2T_AMT            (*(unsigned char volatile xdata *)0xfa43)
+1115      =1  #define     DMA_UR2T_DONE           (*(unsigned char volatile xdata *)0xfa44)
+1116      =1  #define     DMA_UR2T_TXAH           (*(unsigned char volatile xdata *)0xfa45)
+1117      =1  #define     DMA_UR2T_TXAL           (*(unsigned char volatile xdata *)0xfa46)
+1118      =1  #define     DMA_UR2R_CFG            (*(unsigned char volatile xdata *)0xfa48)
+1119      =1  #define     DMA_UR2R_CR             (*(unsigned char volatile xdata *)0xfa49)
+1120      =1  #define     DMA_UR2R_STA            (*(unsigned char volatile xdata *)0xfa4a)
+1121      =1  #define     DMA_UR2R_AMT            (*(unsigned char volatile xdata *)0xfa4b)
+1122      =1  #define     DMA_UR2R_DONE           (*(unsigned char volatile xdata *)0xfa4c)
+1123      =1  #define     DMA_UR2R_RXAH           (*(unsigned char volatile xdata *)0xfa4d)
+1124      =1  #define     DMA_UR2R_RXAL           (*(unsigned char volatile xdata *)0xfa4e)
+1125      =1  
+1126      =1  #define     DMA_UR3T_CFG            (*(unsigned char volatile xdata *)0xfa50)
+1127      =1  #define     DMA_UR3T_CR             (*(unsigned char volatile xdata *)0xfa51)
+1128      =1  #define     DMA_UR3T_STA            (*(unsigned char volatile xdata *)0xfa52)
+1129      =1  #define     DMA_UR3T_AMT            (*(unsigned char volatile xdata *)0xfa53)
+1130      =1  #define     DMA_UR3T_DONE           (*(unsigned char volatile xdata *)0xfa54)
+1131      =1  #define     DMA_UR3T_TXAH           (*(unsigned char volatile xdata *)0xfa55)
+1132      =1  #define     DMA_UR3T_TXAL           (*(unsigned char volatile xdata *)0xfa56)
+1133      =1  #define     DMA_UR3R_CFG            (*(unsigned char volatile xdata *)0xfa58)
+1134      =1  #define     DMA_UR3R_CR             (*(unsigned char volatile xdata *)0xfa59)
+1135      =1  #define     DMA_UR3R_STA            (*(unsigned char volatile xdata *)0xfa5a)
+1136      =1  #define     DMA_UR3R_AMT            (*(unsigned char volatile xdata *)0xfa5b)
+1137      =1  #define     DMA_UR3R_DONE           (*(unsigned char volatile xdata *)0xfa5c)
+1138      =1  #define     DMA_UR3R_RXAH           (*(unsigned char volatile xdata *)0xfa5d)
+1139      =1  #define     DMA_UR3R_RXAL           (*(unsigned char volatile xdata *)0xfa5e)
+1140      =1  
+1141      =1  #define     DMA_UR4T_CFG            (*(unsigned char volatile xdata *)0xfa60)
+1142      =1  #define     DMA_UR4T_CR             (*(unsigned char volatile xdata *)0xfa61)
+1143      =1  #define     DMA_UR4T_STA            (*(unsigned char volatile xdata *)0xfa62)
+1144      =1  #define     DMA_UR4T_AMT            (*(unsigned char volatile xdata *)0xfa63)
+1145      =1  #define     DMA_UR4T_DONE           (*(unsigned char volatile xdata *)0xfa64)
+1146      =1  #define     DMA_UR4T_TXAH           (*(unsigned char volatile xdata *)0xfa65)
+1147      =1  #define     DMA_UR4T_TXAL           (*(unsigned char volatile xdata *)0xfa66)
+1148      =1  #define     DMA_UR4R_CFG            (*(unsigned char volatile xdata *)0xfa68)
+1149      =1  #define     DMA_UR4R_CR             (*(unsigned char volatile xdata *)0xfa69)
+1150      =1  #define     DMA_UR4R_STA            (*(unsigned char volatile xdata *)0xfa6a)
+1151      =1  #define     DMA_UR4R_AMT            (*(unsigned char volatile xdata *)0xfa6b)
+1152      =1  #define     DMA_UR4R_DONE           (*(unsigned char volatile xdata *)0xfa6c)
+1153      =1  #define     DMA_UR4R_RXAH           (*(unsigned char volatile xdata *)0xfa6d)
+1154      =1  #define     DMA_UR4R_RXAL           (*(unsigned char volatile xdata *)0xfa6e)
+C51 COMPILER V9.60.0.0   WS2812                                                            12/13/2026 19:00:47 PAGE 20  
+
+1155      =1  
+1156      =1  #define     DMA_LCM_CFG             (*(unsigned char volatile xdata *)0xfa70)
+1157      =1  #define     DMA_LCM_CR              (*(unsigned char volatile xdata *)0xfa71)
+1158      =1  #define     DMA_LCM_STA             (*(unsigned char volatile xdata *)0xfa72)
+1159      =1  #define     DMA_LCM_AMT             (*(unsigned char volatile xdata *)0xfa73)
+1160      =1  #define     DMA_LCM_DONE            (*(unsigned char volatile xdata *)0xfa74)
+1161      =1  #define     DMA_LCM_TXAH            (*(unsigned char volatile xdata *)0xfa75)
+1162      =1  #define     DMA_LCM_TXAL            (*(unsigned char volatile xdata *)0xfa76)
+1163      =1  #define     DMA_LCM_RXAH            (*(unsigned char volatile xdata *)0xfa77)
+1164      =1  #define     DMA_LCM_RXAL            (*(unsigned char volatile xdata *)0xfa78)
+1165      =1  #define     DMA_LCM_ITVH            (*(unsigned char volatile xdata *)0xfa7e)
+1166      =1  #define     DMA_LCM_ITVL            (*(unsigned char volatile xdata *)0xfa7f)
+1167      =1  
+1168      =1  #define     DMA_M2M_AMTH            (*(unsigned char volatile xdata *)0xfa80)
+1169      =1  #define     DMA_M2M_DONEH           (*(unsigned char volatile xdata *)0xfa81)
+1170      =1  #define     DMA_ADC_AMTH            (*(unsigned char volatile xdata *)0xfa82)
+1171      =1  #define     DMA_ADC_DONEH           (*(unsigned char volatile xdata *)0xfa83)
+1172      =1  #define     DMA_SPI_AMTH            (*(unsigned char volatile xdata *)0xfa84)
+1173      =1  #define     DMA_SPI_DONEH           (*(unsigned char volatile xdata *)0xfa85)
+1174      =1  #define     DMA_LCM_AMTH            (*(unsigned char volatile xdata *)0xfa86)
+1175      =1  #define     DMA_LCM_DONEH           (*(unsigned char volatile xdata *)0xfa87)
+1176      =1  #define     DMA_UR1T_AMTH           (*(unsigned char volatile xdata *)0xfa88)
+1177      =1  #define     DMA_UR1T_DONEH          (*(unsigned char volatile xdata *)0xfa89)
+1178      =1  #define     DMA_UR1R_AMTH           (*(unsigned char volatile xdata *)0xfa8a)
+1179      =1  #define     DMA_UR1R_DONEH          (*(unsigned char volatile xdata *)0xfa8b)
+1180      =1  #define     DMA_UR2T_AMTH           (*(unsigned char volatile xdata *)0xfa8c)
+1181      =1  #define     DMA_UR2T_DONEH          (*(unsigned char volatile xdata *)0xfa8d)
+1182      =1  #define     DMA_UR2R_AMTH           (*(unsigned char volatile xdata *)0xfa8e)
+1183      =1  #define     DMA_UR2R_DONEH          (*(unsigned char volatile xdata *)0xfa8f)
+1184      =1  #define     DMA_UR3T_AMTH           (*(unsigned char volatile xdata *)0xfa90)
+1185      =1  #define     DMA_UR3T_DONEH          (*(unsigned char volatile xdata *)0xfa91)
+1186      =1  #define     DMA_UR3R_AMTH           (*(unsigned char volatile xdata *)0xfa92)
+1187      =1  #define     DMA_UR3R_DONEH          (*(unsigned char volatile xdata *)0xfa93)
+1188      =1  #define     DMA_UR4T_AMTH           (*(unsigned char volatile xdata *)0xfa94)
+1189      =1  #define     DMA_UR4T_DONEH          (*(unsigned char volatile xdata *)0xfa95)
+1190      =1  #define     DMA_UR4R_AMTH           (*(unsigned char volatile xdata *)0xfa96)
+1191      =1  #define     DMA_UR4R_DONEH          (*(unsigned char volatile xdata *)0xfa97)
+1192      =1  
+1193      =1  #define     DMA_I2CT_CFG            (*(unsigned char volatile xdata *)0xfa98)
+1194      =1  #define     DMA_I2CT_CR             (*(unsigned char volatile xdata *)0xfa99)
+1195      =1  #define     DMA_I2CT_STA            (*(unsigned char volatile xdata *)0xfa9a)
+1196      =1  #define     DMA_I2CT_AMT            (*(unsigned char volatile xdata *)0xfa9b)
+1197      =1  #define     DMA_I2CT_DONE           (*(unsigned char volatile xdata *)0xfa9c)
+1198      =1  #define     DMA_I2CT_TXAH           (*(unsigned char volatile xdata *)0xfa9d)
+1199      =1  #define     DMA_I2CT_TXAL           (*(unsigned char volatile xdata *)0xfa9e)
+1200      =1  #define     DMA_I2CR_CFG            (*(unsigned char volatile xdata *)0xfaa0)
+1201      =1  #define     DMA_I2CR_CR             (*(unsigned char volatile xdata *)0xfaa1)
+1202      =1  #define     DMA_I2CR_STA            (*(unsigned char volatile xdata *)0xfaa2)
+1203      =1  #define     DMA_I2CR_AMT            (*(unsigned char volatile xdata *)0xfaa3)
+1204      =1  #define     DMA_I2CR_DONE           (*(unsigned char volatile xdata *)0xfaa4)
+1205      =1  #define     DMA_I2CR_RXAH           (*(unsigned char volatile xdata *)0xfaa5)
+1206      =1  #define     DMA_I2CR_RXAL           (*(unsigned char volatile xdata *)0xfaa6)
+1207      =1  
+1208      =1  #define     DMA_I2CT_AMTH           (*(unsigned char volatile xdata *)0xfaa8)
+1209      =1  #define     DMA_I2CT_DONEH          (*(unsigned char volatile xdata *)0xfaa9)
+1210      =1  #define     DMA_I2CR_AMTH           (*(unsigned char volatile xdata *)0xfaaa)
+1211      =1  #define     DMA_I2CR_DONEH          (*(unsigned char volatile xdata *)0xfaab)
+1212      =1  #define     DMA_I2C_CR              (*(unsigned char volatile xdata *)0xfaad)
+1213      =1  #define     DMA_I2C_ST1             (*(unsigned char volatile xdata *)0xfaae)
+1214      =1  #define     DMA_I2C_ST2             (*(unsigned char volatile xdata *)0xfaaf)
+1215      =1  
+1216      =1  #define     DMA_I2C_ITVH            (*(unsigned char volatile xdata *)0xfac4)
+C51 COMPILER V9.60.0.0   WS2812                                                            12/13/2026 19:00:47 PAGE 21  
+
+1217      =1  #define     DMA_I2C_ITVL            (*(unsigned char volatile xdata *)0xfac5)
+1218      =1  #define     DMA_UR1_ITVH            (*(unsigned char volatile xdata *)0xfac8)
+1219      =1  #define     DMA_UR1_ITVL            (*(unsigned char volatile xdata *)0xfac9)
+1220      =1  #define     DMA_UR2_ITVH            (*(unsigned char volatile xdata *)0xfaca)
+1221      =1  #define     DMA_UR2_ITVL            (*(unsigned char volatile xdata *)0xfacb)
+1222      =1  #define     DMA_UR3_ITVH            (*(unsigned char volatile xdata *)0xfacc)
+1223      =1  #define     DMA_UR3_ITVL            (*(unsigned char volatile xdata *)0xfacd)
+1224      =1  #define     DMA_UR4_ITVH            (*(unsigned char volatile xdata *)0xface)
+1225      =1  #define     DMA_UR4_ITVL            (*(unsigned char volatile xdata *)0xfacf)
+1226      =1  
+1227      =1  #define     DMA_QSPI_CFG            (*(unsigned char volatile xdata *)0xfad0)
+1228      =1  #define     DMA_QSPI_CR             (*(unsigned char volatile xdata *)0xfad1)
+1229      =1  #define     DMA_QSPI_STA            (*(unsigned char volatile xdata *)0xfad2)
+1230      =1  #define     DMA_QSPI_AMT            (*(unsigned char volatile xdata *)0xfad3)
+1231      =1  #define     DMA_QSPI_DONE           (*(unsigned char volatile xdata *)0xfad4)
+1232      =1  #define     DMA_QSPI_TXAH           (*(unsigned char volatile xdata *)0xfad5)
+1233      =1  #define     DMA_QSPI_TXAL           (*(unsigned char volatile xdata *)0xfad6)
+1234      =1  #define     DMA_QSPI_RXAH           (*(unsigned char volatile xdata *)0xfad7)
+1235      =1  #define     DMA_QSPI_RXAL           (*(unsigned char volatile xdata *)0xfad8)
+1236      =1  #define     DMA_QSPI_AMTH           (*(unsigned char volatile xdata *)0xfadb)
+1237      =1  #define     DMA_QSPI_DONEH          (*(unsigned char volatile xdata *)0xfadc)
+1238      =1  #define     DMA_QSPI_ITVH           (*(unsigned char volatile xdata *)0xfade)
+1239      =1  #define     DMA_QSPI_ITVL           (*(unsigned char volatile xdata *)0xfadf)
+1240      =1  
+1241      =1  #define     DMA_P2P_CR1             (*(unsigned char volatile xdata *)0xfaf0)
+1242      =1  #define     DMA_P2P_CR2             (*(unsigned char volatile xdata *)0xfaf1)
+1243      =1  #define     DMA_ARB_CFG             (*(unsigned char volatile xdata *)0xfaf8)
+1244      =1  #define     DMA_ARB_STA             (*(unsigned char volatile xdata *)0xfaf9)
+1245      =1  
+1246      =1  /////////////////////////////////////////////////
+1247      =1  //F900H-F9FFH
+1248      =1  /////////////////////////////////////////////////
+1249      =1  
+1250      =1  #define     QSPI_CR1                (*(unsigned char volatile xdata *)0xf900)
+1251      =1  #define     QSPI_CR2                (*(unsigned char volatile xdata *)0xf901)
+1252      =1  #define     QSPI_CR3                (*(unsigned char volatile xdata *)0xf902)
+1253      =1  #define     QSPI_CR4                (*(unsigned char volatile xdata *)0xf903)
+1254      =1  #define     QSPI_DCR1               (*(unsigned char volatile xdata *)0xf904)
+1255      =1  #define     QSPI_DCR2               (*(unsigned char volatile xdata *)0xf905)
+1256      =1  #define     QSPI_SR1                (*(unsigned char volatile xdata *)0xf906)
+1257      =1  #define     QSPI_SR2                (*(unsigned char volatile xdata *)0xf907)
+1258      =1  #define     QSPI_FCR                (*(unsigned char volatile xdata *)0xf908)
+1259      =1  #define     QSPI_HCR1               (*(unsigned char volatile xdata *)0xf909)
+1260      =1  #define     QSPI_HCR2               (*(unsigned char volatile xdata *)0xf90a)
+1261      =1  #define     QSPI_DLR1               (*(unsigned char volatile xdata *)0xf910)
+1262      =1  #define     QSPI_DLR2               (*(unsigned char volatile xdata *)0xf911)
+1263      =1  #define     QSPI_CCR1               (*(unsigned char volatile xdata *)0xf914)
+1264      =1  #define     QSPI_CCR2               (*(unsigned char volatile xdata *)0xf915)
+1265      =1  #define     QSPI_CCR3               (*(unsigned char volatile xdata *)0xf916)
+1266      =1  #define     QSPI_CCR4               (*(unsigned char volatile xdata *)0xf917)
+1267      =1  #define     QSPI_AR1                (*(unsigned char volatile xdata *)0xf918)
+1268      =1  #define     QSPI_AR2                (*(unsigned char volatile xdata *)0xf919)
+1269      =1  #define     QSPI_AR3                (*(unsigned char volatile xdata *)0xf91a)
+1270      =1  #define     QSPI_AR4                (*(unsigned char volatile xdata *)0xf91b)
+1271      =1  #define     QSPI_ABR1               (*(unsigned char volatile xdata *)0xf91c)
+1272      =1  #define     QSPI_DR                 (*(unsigned char volatile xdata *)0xf920)
+1273      =1  #define     QSPI_PSMKR1             (*(unsigned char volatile xdata *)0xf924)
+1274      =1  #define     QSPI_PSMAR1             (*(unsigned char volatile xdata *)0xf928)
+1275      =1  #define     QSPI_PIR1               (*(unsigned char volatile xdata *)0xf92c)
+1276      =1  #define     QSPI_PIR2               (*(unsigned char volatile xdata *)0xf92d)
+1277      =1  
+1278      =1  #define     PWMA_ENO2               (*(unsigned char volatile xdata *)0xf930)
+C51 COMPILER V9.60.0.0   WS2812                                                            12/13/2026 19:00:47 PAGE 22  
+
+1279      =1  #define     PWMA_IOAUX2             (*(unsigned char volatile xdata *)0xf931)
+1280      =1  #define     PWMA_CR3                (*(unsigned char volatile xdata *)0xf932)
+1281      =1  #define     PWMA_SR3                (*(unsigned char volatile xdata *)0xf933)
+1282      =1  #define     PWMA_CCER3              (*(unsigned char volatile xdata *)0xf934)
+1283      =1  #define     PWMA_CCMR1X             (*(unsigned char volatile xdata *)0xf938)
+1284      =1  #define     PWMA_CCMR2X             (*(unsigned char volatile xdata *)0xf939)
+1285      =1  #define     PWMA_CCMR3X             (*(unsigned char volatile xdata *)0xf93a)
+1286      =1  #define     PWMA_CCMR4X             (*(unsigned char volatile xdata *)0xf93b)
+1287      =1  #define     PWMA_CCMR5              (*(unsigned char volatile xdata *)0xf93c)
+1288      =1  #define     PWMA_CCMR5X             (*(unsigned char volatile xdata *)0xf93d)
+1289      =1  #define     PWMA_CCMR6              (*(unsigned char volatile xdata *)0xf93e)
+1290      =1  #define     PWMA_CCMR6X             (*(unsigned char volatile xdata *)0xf93f)
+1291      =1  #define     PWMA_CCR5H              (*(unsigned char volatile xdata *)0xf940)
+1292      =1  #define     PWMA_CCR5L              (*(unsigned char volatile xdata *)0xf941)
+1293      =1  #define     PWMA_CCR5X              (*(unsigned char volatile xdata *)0xf942)
+1294      =1  #define     PWMA_CCR6H              (*(unsigned char volatile xdata *)0xf943)
+1295      =1  #define     PWMA_CCR6L              (*(unsigned char volatile xdata *)0xf944)
+1296      =1  #define     PWMA_DER                (*(unsigned char volatile xdata *)0xf948)
+1297      =1  #define     PWMA_DBA                (*(unsigned char volatile xdata *)0xf949)
+1298      =1  #define     PWMA_DBL                (*(unsigned char volatile xdata *)0xf94a)
+1299      =1  #define     PWMA_DMACR              (*(unsigned char volatile xdata *)0xf94b)
+1300      =1  
+1301      =1  /////////////////////////////////////////////////
+1302      =1  //USB Control Regiter
+1303      =1  /////////////////////////////////////////////////
+1304      =1  
+1305      =1  #define     USBBASE                 0
+1306      =1  #define     FADDR                   (USBBASE + 0)
+1307      =1  #define     UPDATE                  0x80
+1308      =1  #define     POWER                   (USBBASE + 1)
+1309      =1  #define     ISOUD                   0x80
+1310      =1  #define     USBRST                  0x08
+1311      =1  #define     USBRSU                  0x04
+1312      =1  #define     USBSUS                  0x02
+1313      =1  #define     ENSUS                   0x01
+1314      =1  #define     INTRIN1                 (USBBASE + 2)
+1315      =1  #define     EP5INIF                 0x20
+1316      =1  #define     EP4INIF                 0x10
+1317      =1  #define     EP3INIF                 0x08
+1318      =1  #define     EP2INIF                 0x04
+1319      =1  #define     EP1INIF                 0x02
+1320      =1  #define     EP0IF                   0x01
+1321      =1  #define     INTROUT1                (USBBASE + 4)
+1322      =1  #define     EP5OUTIF                0x20
+1323      =1  #define     EP4OUTIF                0x10
+1324      =1  #define     EP3OUTIF                0x08
+1325      =1  #define     EP2OUTIF                0x04
+1326      =1  #define     EP1OUTIF                0x02
+1327      =1  #define     INTRUSB                 (USBBASE + 6)
+1328      =1  #define     SOFIF                   0x08
+1329      =1  #define     RSTIF                   0x04
+1330      =1  #define     RSUIF                   0x02
+1331      =1  #define     SUSIF                   0x01
+1332      =1  #define     INTRIN1E                (USBBASE + 7)
+1333      =1  #define     EP5INIE                 0x20
+1334      =1  #define     EP4INIE                 0x10
+1335      =1  #define     EP3INIE                 0x08
+1336      =1  #define     EP2INIE                 0x04
+1337      =1  #define     EP1INIE                 0x02
+1338      =1  #define     EP0IE                   0x01
+1339      =1  #define     INTROUT1E               (USBBASE + 9)
+1340      =1  #define     EP5OUTIE                0x20
+C51 COMPILER V9.60.0.0   WS2812                                                            12/13/2026 19:00:47 PAGE 23  
+
+1341      =1  #define     EP4OUTIE                0x10
+1342      =1  #define     EP3OUTIE                0x08
+1343      =1  #define     EP2OUTIE                0x04
+1344      =1  #define     EP1OUTIE                0x02
+1345      =1  #define     INTRUSBE                (USBBASE + 11)
+1346      =1  #define     SOFIE                   0x08
+1347      =1  #define     RSTIE                   0x04
+1348      =1  #define     RSUIE                   0x02
+1349      =1  #define     SUSIE                   0x01
+1350      =1  #define     FRAME1                  (USBBASE + 12)
+1351      =1  #define     FRAME2                  (USBBASE + 13)
+1352      =1  #define     INDEX                   (USBBASE + 14)
+1353      =1  #define     INMAXP                  (USBBASE + 16)
+1354      =1  #define     CSR0                    (USBBASE + 17)
+1355      =1  #define     SSUEND                  0x80
+1356      =1  #define     SOPRDY                  0x40
+1357      =1  #define     SDSTL                   0x20
+1358      =1  #define     SUEND                   0x10
+1359      =1  #define     DATEND                  0x08
+1360      =1  #define     STSTL                   0x04
+1361      =1  #define     IPRDY                   0x02
+1362      =1  #define     OPRDY                   0x01
+1363      =1  #define     INCSR1                  (USBBASE + 17)
+1364      =1  #define     INCLRDT                 0x40
+1365      =1  #define     INSTSTL                 0x20
+1366      =1  #define     INSDSTL                 0x10
+1367      =1  #define     INFLUSH                 0x08
+1368      =1  #define     INUNDRUN                0x04
+1369      =1  #define     INFIFONE                0x02
+1370      =1  #define     INIPRDY                 0x01
+1371      =1  #define     INCSR2                  (USBBASE + 18)
+1372      =1  #define     INAUTOSET               0x80
+1373      =1  #define     INISO                   0x40
+1374      =1  #define     INMODEIN                0x20
+1375      =1  #define     INMODEOUT               0x00
+1376      =1  #define     INENDMA                 0x10
+1377      =1  #define     INFCDT                  0x08
+1378      =1  #define     OUTMAXP                 (USBBASE + 19)
+1379      =1  #define     OUTCSR1                 (USBBASE + 20)
+1380      =1  #define     OUTCLRDT                0x80
+1381      =1  #define     OUTSTSTL                0x40
+1382      =1  #define     OUTSDSTL                0x20
+1383      =1  #define     OUTFLUSH                0x10
+1384      =1  #define     OUTDATERR               0x08
+1385      =1  #define     OUTOVRRUN               0x04
+1386      =1  #define     OUTFIFOFUL              0x02
+1387      =1  #define     OUTOPRDY                0x01
+1388      =1  #define     OUTCSR2                 (USBBASE + 21)
+1389      =1  #define     OUTAUTOCLR              0x80
+1390      =1  #define     OUTISO                  0x40
+1391      =1  #define     OUTENDMA                0x20
+1392      =1  #define     OUTDMAMD                0x10
+1393      =1  #define     COUNT0                  (USBBASE + 22)
+1394      =1  #define     OUTCOUNT1               (USBBASE + 22)
+1395      =1  #define     OUTCOUNT2               (USBBASE + 23)
+1396      =1  #define     FIFO0                   (USBBASE + 32)
+1397      =1  #define     FIFO1                   (USBBASE + 33)
+1398      =1  #define     FIFO2                   (USBBASE + 34)
+1399      =1  #define     FIFO3                   (USBBASE + 35)
+1400      =1  #define     FIFO4                   (USBBASE + 36)
+1401      =1  #define     FIFO5                   (USBBASE + 37)
+1402      =1  #define     UTRKCTL                 (USBBASE + 48)
+C51 COMPILER V9.60.0.0   WS2812                                                            12/13/2026 19:00:47 PAGE 24  
+
+1403      =1  #define     UTRKSTS                 (USBBASE + 49)
+1404      =1  
+1405      =1  /////////////////////////////////////////////////
+1406      =1  //Interrupt Vector
+1407      =1  /////////////////////////////////////////////////
+1408      =1  
+1409      =1  #define     INT0_VECTOR             0       //0003H
+1410      =1  #define     TMR0_VECTOR             1       //000BH
+1411      =1  #define     INT1_VECTOR             2       //0013H
+1412      =1  #define     TMR1_VECTOR             3       //001BH
+1413      =1  #define     UART1_VECTOR            4       //0023H
+1414      =1  #define     ADC_VECTOR              5       //002BH
+1415      =1  #define     LVD_VECTOR              6       //0033H
+1416      =1  #define     UART2_VECTOR            8       //0043H
+1417      =1  #define     SPI_VECTOR              9       //004BH
+1418      =1  #define     INT2_VECTOR             10      //0053H
+1419      =1  #define     INT3_VECTOR             11      //005BH
+1420      =1  #define     TMR2_VECTOR             12      //0063H
+1421      =1  #define     USER_VECTOR             13      //006BH
+1422      =1  #define     INT4_VECTOR             16      //0083H
+1423      =1  #define     UART3_VECTOR            17      //008BH
+1424      =1  #define     UART4_VECTOR            18      //0093H
+1425      =1  #define     TMR3_VECTOR             19      //009BH
+1426      =1  #define     TMR4_VECTOR             20      //00A3H
+1427      =1  #define     CMP_VECTOR              21      //00ABH
+1428      =1  #define     I2C_VECTOR              24      //00C3H
+1429      =1  #define     USB_VECTOR              25      //00CBH
+1430      =1  #define     PWMA_VECTOR             26      //00D3H
+1431      =1  #define     PWMB_VECTOR             27      //00DBH
+1432      =1  
+1433      =1  #define     TKSU_VECTOR             35      //011BH
+1434      =1  #define     RTC_VECTOR              36      //0123H
+1435      =1  #define     P0INT_VECTOR            37      //012BH
+1436      =1  #define     P1INT_VECTOR            38      //0133H
+1437      =1  #define     P2INT_VECTOR            39      //013BH
+1438      =1  #define     P3INT_VECTOR            40      //0143H
+1439      =1  #define     P4INT_VECTOR            41      //014BH
+1440      =1  #define     P5INT_VECTOR            42      //0153H
+1441      =1  #define     P6INT_VECTOR            43      //015BH
+1442      =1  #define     P7INT_VECTOR            44      //0163H
+1443      =1  #define     DMA_M2M_VECTOR          47      //017BH
+1444      =1  #define     DMA_ADC_VECTOR          48      //0183H
+1445      =1  #define     DMA_SPI_VECTOR          49      //018BH
+1446      =1  #define     DMA_UR1T_VECTOR         50      //0193H
+1447      =1  #define     DMA_UR1R_VECTOR         51      //019BH
+1448      =1  #define     DMA_UR2T_VECTOR         52      //01A3H
+1449      =1  #define     DMA_UR2R_VECTOR         53      //01ABH
+1450      =1  #define     DMA_UR3T_VECTOR         54      //01B3H
+1451      =1  #define     DMA_UR3R_VECTOR         55      //01BBH
+1452      =1  #define     DMA_UR4T_VECTOR         56      //01C3H
+1453      =1  #define     DMA_UR4R_VECTOR         57      //01CBH
+1454      =1  #define     DMA_LCM_VECTOR          58      //01D3H
+1455      =1  #define     LCM_VECTOR              59      //01DBH
+1456      =1  #define     DMA_I2CT_VECTOR         60      //01E3H
+1457      =1  #define     DMA_I2CR_VECTOR         61      //01EBH
+1458      =1  #define     DMA_QSPI_VECTOR         65      //020BH
+1459      =1  #define     QSPI_VECTOR             66      //0213H
+1460      =1  #define     TMR11_VECTOR            67      //021BH
+1461      =1  
+1462      =1  /////////////////////////////////////////////////
+1463      =1  
+1464      =1  #define EAXSFR()    P_SW2 |= 0x80   /* MOVX A,@DPTR/MOVX @DPTR,A÷∏¡Óµƒ≤Ÿ◊˜∂‘œÛŒ™¿©’πSFR(XSFR) */
+C51 COMPILER V9.60.0.0   WS2812                                                            12/13/2026 19:00:47 PAGE 25  
+
+1465      =1  #define EAXRAM()    P_SW2 &= ~0x80    /* MOVX A,@DPTR/MOVX @DPTR,A÷∏¡Óµƒ≤Ÿ◊˜∂‘œÛŒ™¿©’πRAM(XRAM) */
+1466      =1  
+1467      =1  /////////////////////////////////////////////////
+1468      =1  #define NOP1()  _nop_()
+1469      =1  #define NOP2()  NOP1(),NOP1()
+1470      =1  #define NOP3()  NOP2(),NOP1()
+1471      =1  #define NOP4()  NOP3(),NOP1()
+1472      =1  #define NOP5()  NOP4(),NOP1()
+1473      =1  #define NOP6()  NOP5(),NOP1()
+1474      =1  #define NOP7()  NOP6(),NOP1()
+1475      =1  #define NOP8()  NOP7(),NOP1()
+1476      =1  #define NOP9()  NOP8(),NOP1()
+1477      =1  #define NOP10() NOP9(),NOP1()
+1478      =1  #define NOP11() NOP10(),NOP1()
+1479      =1  #define NOP12() NOP11(),NOP1()
+1480      =1  #define NOP13() NOP12(),NOP1()
+1481      =1  #define NOP14() NOP13(),NOP1()
+1482      =1  #define NOP15() NOP14(),NOP1()
+1483      =1  #define NOP16() NOP15(),NOP1()
+1484      =1  #define NOP17() NOP16(),NOP1()
+1485      =1  #define NOP18() NOP17(),NOP1()
+1486      =1  #define NOP19() NOP18(),NOP1()
+1487      =1  #define NOP20() NOP19(),NOP1()
+1488      =1  #define NOP21() NOP20(),NOP1()
+1489      =1  #define NOP22() NOP21(),NOP1()
+1490      =1  #define NOP23() NOP22(),NOP1()
+1491      =1  #define NOP24() NOP23(),NOP1()
+1492      =1  #define NOP25() NOP24(),NOP1()
+1493      =1  #define NOP26() NOP25(),NOP1()
+1494      =1  #define NOP27() NOP26(),NOP1()
+1495      =1  #define NOP28() NOP27(),NOP1()
+1496      =1  #define NOP29() NOP28(),NOP1()
+1497      =1  #define NOP30() NOP29(),NOP1()
+1498      =1  #define NOP31() NOP30(),NOP1()
+1499      =1  #define NOP32() NOP31(),NOP1()
+1500      =1  #define NOP33() NOP32(),NOP1()
+1501      =1  #define NOP34() NOP33(),NOP1()
+1502      =1  #define NOP35() NOP34(),NOP1()
+1503      =1  #define NOP36() NOP35(),NOP1()
+1504      =1  #define NOP37() NOP36(),NOP1()
+1505      =1  #define NOP38() NOP37(),NOP1()
+1506      =1  #define NOP39() NOP38(),NOP1()
+1507      =1  #define NOP40() NOP39(),NOP1()
+1508      =1  #define NOP(N)  NOP##N()
+1509      =1  
+1510      =1  
+1511      =1  /////////////////////////////////////////////////
+1512      =1  
+1513      =1  #endif
+1514      =1  
+   8          #include <intrins.h>
+   1      =1  /*--------------------------------------------------------------------------
+   2      =1  INTRINS.H
+   3      =1  
+   4      =1  Intrinsic functions for C51.
+   5      =1  Copyright (c) 1988-2010 Keil Elektronik GmbH and ARM Germany GmbH
+   6      =1  All rights reserved.
+   7      =1  --------------------------------------------------------------------------*/
+   8      =1  
+   9      =1  #ifndef __INTRINS_H__
+  10      =1  #define __INTRINS_H__
+  11      =1  
+C51 COMPILER V9.60.0.0   WS2812                                                            12/13/2026 19:00:47 PAGE 26  
+
+  12      =1  #pragma SAVE
+  13      =1  
+  14      =1  #if defined (__CX2__)
+           =1 #pragma FUNCTIONS(STATIC)
+           =1 /* intrinsic functions are reentrant, but need static attribute */
+           =1 #endif
+  18      =1  
+  19      =1  extern void          _nop_     (void);
+  20      =1  extern bit           _testbit_ (bit);
+  21      =1  extern unsigned char _cror_    (unsigned char, unsigned char);
+  22      =1  extern unsigned int  _iror_    (unsigned int,  unsigned char);
+  23      =1  extern unsigned long _lror_    (unsigned long, unsigned char);
+  24      =1  extern unsigned char _crol_    (unsigned char, unsigned char);
+  25      =1  extern unsigned int  _irol_    (unsigned int,  unsigned char);
+  26      =1  extern unsigned long _lrol_    (unsigned long, unsigned char);
+  27      =1  extern unsigned char _chkfloat_(float);
+  28      =1  #if defined (__CX2__)
+           =1 extern int           abs       (int);
+           =1 extern void          _illop_   (void);
+           =1 #endif
+  32      =1  #if !defined (__CX2__)
+  33      =1  extern void          _push_    (unsigned char _sfr);
+  34      =1  extern void          _pop_     (unsigned char _sfr);
+  35      =1  #endif
+  36      =1  
+  37      =1  #pragma RESTORE
+  38      =1  
+  39      =1  #endif
+  40      =1  
+   9          
+  10          sbit WS2812_PIN = P1^1;
+  11          
+  12          static unsigned char fx_hue = 0, fx_breath = 0;
+  13          
+  14          // ----------------- Âª∂Êó∂ (@20MHz) -----------------
+  15          static void Delay50us(void) { unsigned char i = 125; while (--i); }
+  16          
+  17          // ----------------- Â∫ïÂ±ÇÊó∂Â∫è (@20MHz) -----------------
+  18          static void WS2812_SendByte(unsigned char dat)
+  19          {
+  20   1          unsigned char j;
+  21   1          for (j = 0; j < 8; j++)
+  22   1          {
+  23   2              if (dat & 0x80)
+  24   2              {
+  25   3                  WS2812_PIN = 1;
+  26   3                  _nop_(); _nop_(); _nop_(); _nop_(); _nop_(); _nop_(); _nop_();
+  27   3                  _nop_(); _nop_(); _nop_(); _nop_(); _nop_(); _nop_(); _nop_();
+  28   3                  WS2812_PIN = 0;
+  29   3                  _nop_(); _nop_(); _nop_(); _nop_(); _nop_(); _nop_();
+  30   3                  _nop_(); _nop_(); _nop_(); _nop_(); _nop_();
+  31   3              }
+  32   2              else
+  33   2              {
+  34   3                  WS2812_PIN = 1;
+  35   3                  _nop_(); _nop_(); _nop_(); _nop_(); _nop_(); _nop_();
+  36   3                  WS2812_PIN = 0;
+  37   3                  _nop_(); _nop_(); _nop_(); _nop_(); _nop_(); _nop_(); _nop_();
+  38   3                  _nop_(); _nop_(); _nop_(); _nop_(); _nop_(); _nop_(); _nop_(); _nop_();
+  39   3              }
+  40   2              dat <<= 1;
+  41   2          }
+C51 COMPILER V9.60.0.0   WS2812                                                            12/13/2026 19:00:47 PAGE 27  
+
+  42   1      }
+  43          
+  44          void WS2812_SetRGB(unsigned char r, unsigned char g, unsigned char b)
+  45          {
+  46   1          WS2812_PIN = 0; Delay50us();
+  47   1          WS2812_SendByte(g); WS2812_SendByte(r); WS2812_SendByte(b);
+  48   1      }
+  49          
+  50          void WS2812_Off(void)
+  51          {
+  52   1          WS2812_SetRGB(0, 0, 0);
+  53   1          fx_hue = 0; fx_breath = 0;
+  54   1      }
+  55          
+  56          // ----------------- ÁÇ´ÂΩ©ÁÅØÊïà (ÊúÄ‰Ωé‰∫ÆÂ∫¶, Á∫¶1%) -----------------
+  57          // HSVËΩ¨RGB: hue 0~255 (ÂΩ©Ëôπ6ÊÆµ), val 0~255 (ÂëºÂê∏ÊòéÊöó)
+  58          static void WS2812_HSV(unsigned char hue, unsigned char val)
+  59          {
+  60   1          unsigned char sec = hue / 43;
+  61   1          unsigned char t   = hue % 43;
+  62   1          unsigned int  x   = ((unsigned int)t * 256) / 43;  // 0~255 Ê∏êÂèò
+  63   1          unsigned char r, g, b;
+  64   1      
+  65   1          switch (sec) {
+  66   2          case 0: r = 255;       g = x;         b = 0;   break; // Á∫¢->ÈªÑ
+  67   2          case 1: r = 255 - x;   g = 255;       b = 0;   break; // ÈªÑ->Áªø
+  68   2          case 2: r = 0;         g = 255;       b = x;   break; // Áªø->Èùí
+  69   2          case 3: r = 0;         g = 255 - x;   b = 255; break; // Èùí->Ëìù
+  70   2          case 4: r = x;         g = 0;         b = 255; break; // Ëìù->Á¥´
+  71   2          default: r = 255;      g = 0;         b = 255 - x; break; // Á¥´->Á∫¢
+  72   2          }
+  73   1          // ÊúÄ‰Ωé‰∫ÆÂ∫¶: 255*255/25600 ‚âà 2 (ÊúÄÂ§ßËæìÂá∫‰ªÖ2/255, ÊöóÂÖâ‰∏ãÂæÆ‰∫Æ)
+  74   1          WS2812_SetRGB((unsigned char)(((unsigned int)r * val) / 25600),
+  75   1                        (unsigned char)(((unsigned int)g * val) / 25600),
+  76   1                        (unsigned char)(((unsigned int)b * val) / 25600));
+  77   1      }
+  78          
+  79          // ÁÅØÊïà: ‰∏ªÂæ™ÁéØÊØè100msË∞ÉÁî®‰∏ÄÊ¨°
+  80          // seeking=1: ÊêúÂè∞‰∏≠, Âø´ÈÄüÂΩ©ËôπÊóãËΩ¨(Âõ∫ÂÆöÊúÄ‰Ωé‰∫ÆÂ∫¶)
+  81          // seeking=0: Ê≠£Â∏∏Êí≠Êîæ, ÊÖ¢ÈÄüÂΩ©ËôπÂæ™ÁéØ + ÂëºÂê∏ÊòéÊöó
+  82          void WS2812_Effect(bit seeking)
+  83          {
+  84   1          unsigned char val;
+  85   1      
+  86   1          if (seeking) {
+  87   2              fx_hue += 40;                       // Âø´ÈÄüËΩ¨ÂΩ©
+  88   2              val = 255;
+  89   2          } else {
+  90   2              fx_hue += 3;                        // ÊÖ¢ÈÄüËΩ¨ÂΩ©, ÂÖ®Âë®ÊúüÁ∫¶8.5s
+  91   2              fx_breath += 2;                     // ÂëºÂê∏Âë®ÊúüÁ∫¶6.4s
+  92   2              if (fx_breath < 128) val = fx_breath << 1;
+  93   2              else                 val = (255 - fx_breath) << 1;
+  94   2          }
+  95   1          WS2812_HSV(fx_hue, val);
+  96   1      }
+C51 COMPILER V9.60.0.0   WS2812                                                            12/13/2026 19:00:47 PAGE 28  
+
+ASSEMBLY LISTING OF GENERATED OBJECT CODE
+
+
+             ; FUNCTION Delay50us (BEGIN)
+                                           ; SOURCE LINE # 15
+0000 7800        R     MOV     R0,#LOW i
+0002 747D              MOV     A,#07DH
+0004 F2                MOVX    @R0,A
+0005         ?C0001:
+0005 7800        R     MOV     R0,#LOW i
+0007 E2                MOVX    A,@R0
+0008 14                DEC     A
+0009 FF                MOV     R7,A
+000A F2                MOVX    @R0,A
+000B EF                MOV     A,R7
+000C 70F7              JNZ     ?C0001
+000E 22                RET     
+             ; FUNCTION Delay50us (END)
+
+             ; FUNCTION _WS2812_SendByte (BEGIN)
+                                           ; SOURCE LINE # 18
+0000 7800        R     MOV     R0,#LOW dat
+0002 EF                MOV     A,R7
+0003 F2                MOVX    @R0,A
+                                           ; SOURCE LINE # 19
+                                           ; SOURCE LINE # 21
+0004 7800        R     MOV     R0,#LOW j
+0006 E4                CLR     A
+0007 F2                MOVX    @R0,A
+0008         ?C0004:
+0008 7800        R     MOV     R0,#LOW j
+000A E2                MOVX    A,@R0
+000B FF                MOV     R7,A
+000C 7E00              MOV     R6,#00H
+000E C3                CLR     C
+000F EF                MOV     A,R7
+0010 9408              SUBB    A,#08H
+0012 EE                MOV     A,R6
+0013 6480              XRL     A,#080H
+0015 9480              SUBB    A,#080H
+0017 5053              JNC     ?C0009
+                                           ; SOURCE LINE # 22
+                                           ; SOURCE LINE # 23
+0019 7800        R     MOV     R0,#LOW dat
+001B E2                MOVX    A,@R0
+001C FF                MOV     R7,A
+001D EF                MOV     A,R7
+001E 30E71F            JNB     ACC.7,?C0007
+                                           ; SOURCE LINE # 24
+                                           ; SOURCE LINE # 25
+0021 D291              SETB    WS2812_PIN
+                                           ; SOURCE LINE # 26
+0023 00                NOP     
+0024 00                NOP     
+0025 00                NOP     
+0026 00                NOP     
+0027 00                NOP     
+0028 00                NOP     
+0029 00                NOP     
+                                           ; SOURCE LINE # 27
+002A 00                NOP     
+002B 00                NOP     
+C51 COMPILER V9.60.0.0   WS2812                                                            12/13/2026 19:00:47 PAGE 29  
+
+002C 00                NOP     
+002D 00                NOP     
+002E 00                NOP     
+002F 00                NOP     
+0030 00                NOP     
+                                           ; SOURCE LINE # 28
+0031 C291              CLR     WS2812_PIN
+                                           ; SOURCE LINE # 29
+0033 00                NOP     
+0034 00                NOP     
+0035 00                NOP     
+0036 00                NOP     
+0037 00                NOP     
+0038 00                NOP     
+                                           ; SOURCE LINE # 30
+0039 00                NOP     
+003A 00                NOP     
+003B 00                NOP     
+003C 00                NOP     
+003D 00                NOP     
+                                           ; SOURCE LINE # 31
+003E 8019              SJMP    ?C0008
+0040         ?C0007:
+                                           ; SOURCE LINE # 33
+                                           ; SOURCE LINE # 34
+0040 D291              SETB    WS2812_PIN
+                                           ; SOURCE LINE # 35
+0042 00                NOP     
+0043 00                NOP     
+0044 00                NOP     
+0045 00                NOP     
+0046 00                NOP     
+0047 00                NOP     
+                                           ; SOURCE LINE # 36
+0048 C291              CLR     WS2812_PIN
+                                           ; SOURCE LINE # 37
+004A 00                NOP     
+004B 00                NOP     
+004C 00                NOP     
+004D 00                NOP     
+004E 00                NOP     
+004F 00                NOP     
+0050 00                NOP     
+                                           ; SOURCE LINE # 38
+0051 00                NOP     
+0052 00                NOP     
+0053 00                NOP     
+0054 00                NOP     
+0055 00                NOP     
+0056 00                NOP     
+0057 00                NOP     
+0058 00                NOP     
+                                           ; SOURCE LINE # 39
+0059         ?C0008:
+                                           ; SOURCE LINE # 40
+0059 7800        R     MOV     R0,#LOW dat
+005B E2                MOVX    A,@R0
+005C FF                MOV     R7,A
+005D EF                MOV     A,R7
+005E 25E0              ADD     A,ACC
+0060 FF                MOV     R7,A
+0061 7800        R     MOV     R0,#LOW dat
+C51 COMPILER V9.60.0.0   WS2812                                                            12/13/2026 19:00:47 PAGE 30  
+
+0063 EF                MOV     A,R7
+0064 F2                MOVX    @R0,A
+                                           ; SOURCE LINE # 41
+0065 7800        R     MOV     R0,#LOW j
+0067 E2                MOVX    A,@R0
+0068 04                INC     A
+0069 F2                MOVX    @R0,A
+006A 809C              SJMP    ?C0004
+                                           ; SOURCE LINE # 42
+006C         ?C0009:
+006C 22                RET     
+             ; FUNCTION _WS2812_SendByte (END)
+
+             ; FUNCTION _WS2812_SetRGB (BEGIN)
+                                           ; SOURCE LINE # 44
+0000 7800        R     MOV     R0,#LOW r
+0002 EF                MOV     A,R7
+0003 F2                MOVX    @R0,A
+0004 7800        R     MOV     R0,#LOW g
+0006 ED                MOV     A,R5
+0007 F2                MOVX    @R0,A
+0008 7800        R     MOV     R0,#LOW b
+000A EB                MOV     A,R3
+000B F2                MOVX    @R0,A
+                                           ; SOURCE LINE # 45
+                                           ; SOURCE LINE # 46
+000C C291              CLR     WS2812_PIN
+000E 120000      R     LCALL   Delay50us
+                                           ; SOURCE LINE # 47
+0011 7800        R     MOV     R0,#LOW g
+0013 E2                MOVX    A,@R0
+0014 FF                MOV     R7,A
+0015 120000      R     LCALL   _WS2812_SendByte
+0018 7800        R     MOV     R0,#LOW r
+001A E2                MOVX    A,@R0
+001B FF                MOV     R7,A
+001C 120000      R     LCALL   _WS2812_SendByte
+001F 7800        R     MOV     R0,#LOW b
+0021 E2                MOVX    A,@R0
+0022 FF                MOV     R7,A
+0023 120000      R     LCALL   _WS2812_SendByte
+                                           ; SOURCE LINE # 48
+0026 22                RET     
+             ; FUNCTION _WS2812_SetRGB (END)
+
+             ; FUNCTION WS2812_Off (BEGIN)
+                                           ; SOURCE LINE # 50
+                                           ; SOURCE LINE # 51
+                                           ; SOURCE LINE # 52
+0000 7B00              MOV     R3,#00H
+0002 7D00              MOV     R5,#00H
+0004 7F00              MOV     R7,#00H
+0006 120000      R     LCALL   _WS2812_SetRGB
+                                           ; SOURCE LINE # 53
+0009 7800        R     MOV     R0,#LOW fx_hue
+000B E4                CLR     A
+000C F2                MOVX    @R0,A
+000D 7800        R     MOV     R0,#LOW fx_breath
+000F E4                CLR     A
+0010 F2                MOVX    @R0,A
+                                           ; SOURCE LINE # 54
+0011 22                RET     
+C51 COMPILER V9.60.0.0   WS2812                                                            12/13/2026 19:00:47 PAGE 31  
+
+             ; FUNCTION WS2812_Off (END)
+
+             ; FUNCTION _WS2812_HSV (BEGIN)
+                                           ; SOURCE LINE # 58
+0000 7800        R     MOV     R0,#LOW hue
+0002 EF                MOV     A,R7
+0003 F2                MOVX    @R0,A
+0004 7800        R     MOV     R0,#LOW val
+0006 ED                MOV     A,R5
+0007 F2                MOVX    @R0,A
+                                           ; SOURCE LINE # 59
+                                           ; SOURCE LINE # 60
+0008 7800        R     MOV     R0,#LOW hue
+000A E2                MOVX    A,@R0
+000B FF                MOV     R7,A
+000C EF                MOV     A,R7
+000D 75F02B            MOV     B,#02BH
+0010 84                DIV     AB
+0011 FF                MOV     R7,A
+0012 7800        R     MOV     R0,#LOW sec
+0014 EF                MOV     A,R7
+0015 F2                MOVX    @R0,A
+                                           ; SOURCE LINE # 61
+0016 7800        R     MOV     R0,#LOW hue
+0018 E2                MOVX    A,@R0
+0019 FF                MOV     R7,A
+001A EF                MOV     A,R7
+001B 75F02B            MOV     B,#02BH
+001E 84                DIV     AB
+001F AFF0              MOV     R7,B
+0021 7800        R     MOV     R0,#LOW t
+0023 EF                MOV     A,R7
+0024 F2                MOVX    @R0,A
+                                           ; SOURCE LINE # 62
+0025 7800        R     MOV     R0,#LOW t
+0027 E2                MOVX    A,@R0
+0028 FF                MOV     R7,A
+0029 7E00              MOV     R6,#00H
+002B EF                MOV     A,R7
+002C 7F00              MOV     R7,#00H
+002E FE                MOV     R6,A
+002F 7C00              MOV     R4,#00H
+0031 7D2B              MOV     R5,#02BH
+0033 120000      E     LCALL   ?C?UIDIV
+0036 7800        R     MOV     R0,#LOW x
+0038 EE                MOV     A,R6
+0039 F2                MOVX    @R0,A
+003A 08                INC     R0
+003B EF                MOV     A,R7
+003C F2                MOVX    @R0,A
+                                           ; SOURCE LINE # 65
+003D 7800        R     MOV     R0,#LOW sec
+003F E2                MOVX    A,@R0
+0040 FF                MOV     R7,A
+0041 EF                MOV     A,R7
+0042 120000      E     LCALL   ?C?CCASE
+0045 0000        R     DW      ?C0013
+0047 00                DB      00H
+0048 0000        R     DW      ?C0014
+004A 01                DB      01H
+004B 0000        R     DW      ?C0015
+004D 02                DB      02H
+C51 COMPILER V9.60.0.0   WS2812                                                            12/13/2026 19:00:47 PAGE 32  
+
+004E 0000        R     DW      ?C0016
+0050 03                DB      03H
+0051 0000        R     DW      ?C0017
+0053 04                DB      04H
+0054 0000              DW      00H
+0056 0000        R     DW      ?C0018
+                                           ; SOURCE LINE # 66
+0058         ?C0013:
+0058 7800        R     MOV     R0,#LOW r
+005A 74FF              MOV     A,#0FFH
+005C F2                MOVX    @R0,A
+005D 7800        R     MOV     R0,#LOW x
+005F E2                MOVX    A,@R0
+0060 FE                MOV     R6,A
+0061 08                INC     R0
+0062 E2                MOVX    A,@R0
+0063 FF                MOV     R7,A
+0064 7800        R     MOV     R0,#LOW g
+0066 EF                MOV     A,R7
+0067 F2                MOVX    @R0,A
+0068 7800        R     MOV     R0,#LOW b
+006A E4                CLR     A
+006B F2                MOVX    @R0,A
+006C 807B              SJMP    ?C0012
+                                           ; SOURCE LINE # 67
+006E         ?C0014:
+006E 7800        R     MOV     R0,#LOW x
+0070 E2                MOVX    A,@R0
+0071 FE                MOV     R6,A
+0072 08                INC     R0
+0073 E2                MOVX    A,@R0
+0074 FF                MOV     R7,A
+0075 C3                CLR     C
+0076 74FF              MOV     A,#0FFH
+0078 9F                SUBB    A,R7
+0079 FF                MOV     R7,A
+007A 7800        R     MOV     R0,#LOW r
+007C EF                MOV     A,R7
+007D F2                MOVX    @R0,A
+007E 7800        R     MOV     R0,#LOW g
+0080 74FF              MOV     A,#0FFH
+0082 F2                MOVX    @R0,A
+0083 7800        R     MOV     R0,#LOW b
+0085 E4                CLR     A
+0086 F2                MOVX    @R0,A
+0087 8060              SJMP    ?C0012
+                                           ; SOURCE LINE # 68
+0089         ?C0015:
+0089 7800        R     MOV     R0,#LOW r
+008B E4                CLR     A
+008C F2                MOVX    @R0,A
+008D 7800        R     MOV     R0,#LOW g
+008F 74FF              MOV     A,#0FFH
+0091 F2                MOVX    @R0,A
+0092 7800        R     MOV     R0,#LOW x
+0094 E2                MOVX    A,@R0
+0095 FE                MOV     R6,A
+0096 08                INC     R0
+0097 E2                MOVX    A,@R0
+0098 FF                MOV     R7,A
+0099 7800        R     MOV     R0,#LOW b
+009B EF                MOV     A,R7
+C51 COMPILER V9.60.0.0   WS2812                                                            12/13/2026 19:00:47 PAGE 33  
+
+009C F2                MOVX    @R0,A
+009D 804A              SJMP    ?C0012
+                                           ; SOURCE LINE # 69
+009F         ?C0016:
+009F 7800        R     MOV     R0,#LOW r
+00A1 E4                CLR     A
+00A2 F2                MOVX    @R0,A
+00A3 7800        R     MOV     R0,#LOW x
+00A5 E2                MOVX    A,@R0
+00A6 FE                MOV     R6,A
+00A7 08                INC     R0
+00A8 E2                MOVX    A,@R0
+00A9 FF                MOV     R7,A
+00AA C3                CLR     C
+00AB 74FF              MOV     A,#0FFH
+00AD 9F                SUBB    A,R7
+00AE FF                MOV     R7,A
+00AF 7800        R     MOV     R0,#LOW g
+00B1 EF                MOV     A,R7
+00B2 F2                MOVX    @R0,A
+00B3 7800        R     MOV     R0,#LOW b
+00B5 74FF              MOV     A,#0FFH
+00B7 F2                MOVX    @R0,A
+00B8 802F              SJMP    ?C0012
+                                           ; SOURCE LINE # 70
+00BA         ?C0017:
+00BA 7800        R     MOV     R0,#LOW x
+00BC E2                MOVX    A,@R0
+00BD FE                MOV     R6,A
+00BE 08                INC     R0
+00BF E2                MOVX    A,@R0
+00C0 FF                MOV     R7,A
+00C1 7800        R     MOV     R0,#LOW r
+00C3 EF                MOV     A,R7
+00C4 F2                MOVX    @R0,A
+00C5 7800        R     MOV     R0,#LOW g
+00C7 E4                CLR     A
+00C8 F2                MOVX    @R0,A
+00C9 7800        R     MOV     R0,#LOW b
+00CB 74FF              MOV     A,#0FFH
+00CD F2                MOVX    @R0,A
+00CE 8019              SJMP    ?C0012
+                                           ; SOURCE LINE # 71
+00D0         ?C0018:
+00D0 7800        R     MOV     R0,#LOW r
+00D2 74FF              MOV     A,#0FFH
+00D4 F2                MOVX    @R0,A
+00D5 7800        R     MOV     R0,#LOW g
+00D7 E4                CLR     A
+00D8 F2                MOVX    @R0,A
+00D9 7800        R     MOV     R0,#LOW x
+00DB E2                MOVX    A,@R0
+00DC FE                MOV     R6,A
+00DD 08                INC     R0
+00DE E2                MOVX    A,@R0
+00DF FF                MOV     R7,A
+00E0 C3                CLR     C
+00E1 74FF              MOV     A,#0FFH
+00E3 9F                SUBB    A,R7
+00E4 FF                MOV     R7,A
+00E5 7800        R     MOV     R0,#LOW b
+00E7 EF                MOV     A,R7
+C51 COMPILER V9.60.0.0   WS2812                                                            12/13/2026 19:00:47 PAGE 34  
+
+00E8 F2                MOVX    @R0,A
+                                           ; SOURCE LINE # 72
+00E9         ?C0012:
+                                           ; SOURCE LINE # 76
+00E9 7800        R     MOV     R0,#LOW r
+00EB E2                MOVX    A,@R0
+00EC FF                MOV     R7,A
+00ED 7E00              MOV     R6,#00H
+00EF 7800        R     MOV     R0,#LOW val
+00F1 E2                MOVX    A,@R0
+00F2 FD                MOV     R5,A
+00F3 7C00              MOV     R4,#00H
+00F5 120000      E     LCALL   ?C?IMUL
+00F8 7C64              MOV     R4,#064H
+00FA 7D00              MOV     R5,#00H
+00FC 120000      E     LCALL   ?C?UIDIV
+00FF AA07              MOV     R2,AR7
+0101 C002              PUSH    AR2
+0103 7800        R     MOV     R0,#LOW g
+0105 E2                MOVX    A,@R0
+0106 FF                MOV     R7,A
+0107 7E00              MOV     R6,#00H
+0109 7800        R     MOV     R0,#LOW val
+010B E2                MOVX    A,@R0
+010C FD                MOV     R5,A
+010D 7C00              MOV     R4,#00H
+010F 120000      E     LCALL   ?C?IMUL
+0112 7C64              MOV     R4,#064H
+0114 7D00              MOV     R5,#00H
+0116 120000      E     LCALL   ?C?UIDIV
+0119 AA07              MOV     R2,AR7
+011B 7800        R     MOV     R0,#LOW b
+011D E2                MOVX    A,@R0
+011E FF                MOV     R7,A
+011F 7E00              MOV     R6,#00H
+0121 7800        R     MOV     R0,#LOW val
+0123 E2                MOVX    A,@R0
+0124 FD                MOV     R5,A
+0125 7C00              MOV     R4,#00H
+0127 120000      E     LCALL   ?C?IMUL
+012A 7C64              MOV     R4,#064H
+012C 7D00              MOV     R5,#00H
+012E 120000      E     LCALL   ?C?UIDIV
+0131 AB07              MOV     R3,AR7
+0133 C003              PUSH    AR3
+0135 AD02              MOV     R5,AR2
+0137 D003              POP     AR3
+0139 D007              POP     AR7
+013B 120000      R     LCALL   _WS2812_SetRGB
+                                           ; SOURCE LINE # 77
+013E 22                RET     
+             ; FUNCTION _WS2812_HSV (END)
+
+             ; FUNCTION WS2812_Effect (BEGIN)
+                                           ; SOURCE LINE # 82
+                                           ; SOURCE LINE # 83
+                                           ; SOURCE LINE # 86
+0000 30000D      R     JNB     seeking,?C0020
+                                           ; SOURCE LINE # 87
+0003 7800        R     MOV     R0,#LOW fx_hue
+0005 E2                MOVX    A,@R0
+0006 2428              ADD     A,#028H
+C51 COMPILER V9.60.0.0   WS2812                                                            12/13/2026 19:00:47 PAGE 35  
+
+0008 F2                MOVX    @R0,A
+                                           ; SOURCE LINE # 88
+0009 7800        R     MOV     R0,#LOW val
+000B 74FF              MOV     A,#0FFH
+000D F2                MOVX    @R0,A
+                                           ; SOURCE LINE # 89
+000E 803C              SJMP    ?C0021
+0010         ?C0020:
+                                           ; SOURCE LINE # 90
+0010 7800        R     MOV     R0,#LOW fx_hue
+0012 E2                MOVX    A,@R0
+0013 2403              ADD     A,#03H
+0015 F2                MOVX    @R0,A
+                                           ; SOURCE LINE # 91
+0016 7800        R     MOV     R0,#LOW fx_breath
+0018 E2                MOVX    A,@R0
+0019 2402              ADD     A,#02H
+001B F2                MOVX    @R0,A
+                                           ; SOURCE LINE # 92
+001C 7800        R     MOV     R0,#LOW fx_breath
+001E E2                MOVX    A,@R0
+001F FF                MOV     R7,A
+0020 7E00              MOV     R6,#00H
+0022 C3                CLR     C
+0023 EF                MOV     A,R7
+0024 9480              SUBB    A,#080H
+0026 EE                MOV     A,R6
+0027 6480              XRL     A,#080H
+0029 9480              SUBB    A,#080H
+002B 500E              JNC     ?C0022
+002D 7800        R     MOV     R0,#LOW fx_breath
+002F E2                MOVX    A,@R0
+0030 FF                MOV     R7,A
+0031 EF                MOV     A,R7
+0032 25E0              ADD     A,ACC
+0034 FF                MOV     R7,A
+0035 7800        R     MOV     R0,#LOW val
+0037 EF                MOV     A,R7
+0038 F2                MOVX    @R0,A
+0039 8011              SJMP    ?C0021
+003B         ?C0022:
+                                           ; SOURCE LINE # 93
+003B 7800        R     MOV     R0,#LOW fx_breath
+003D E2                MOVX    A,@R0
+003E FF                MOV     R7,A
+003F C3                CLR     C
+0040 74FF              MOV     A,#0FFH
+0042 9F                SUBB    A,R7
+0043 FF                MOV     R7,A
+0044 EF                MOV     A,R7
+0045 25E0              ADD     A,ACC
+0047 FF                MOV     R7,A
+0048 7800        R     MOV     R0,#LOW val
+004A EF                MOV     A,R7
+004B F2                MOVX    @R0,A
+                                           ; SOURCE LINE # 94
+004C         ?C0021:
+                                           ; SOURCE LINE # 95
+004C 7800        R     MOV     R0,#LOW fx_hue
+004E E2                MOVX    A,@R0
+004F FF                MOV     R7,A
+0050 7800        R     MOV     R0,#LOW val
+C51 COMPILER V9.60.0.0   WS2812                                                            12/13/2026 19:00:47 PAGE 36  
+
+0052 E2                MOVX    A,@R0
+0053 FD                MOV     R5,A
+0054 120000      R     LCALL   _WS2812_HSV
+                                           ; SOURCE LINE # 96
+0057 22                RET     
+             ; FUNCTION WS2812_Effect (END)
+
+C51 COMPILER V9.60.0.0   WS2812                                                            12/13/2026 19:00:47 PAGE 37  
+
+NAME                                    CLASS   MSPACE  TYPE    OFFSET  SIZE
+====                                    =====   ======  ====    ======  ====
+
+
+P0 . . . . . . . . . . . . . . . . . .  SFR      DATA   U_CHAR   0080H  1
+P1 . . . . . . . . . . . . . . . . . .  SFR      DATA   U_CHAR   0090H  1
+P2 . . . . . . . . . . . . . . . . . .  SFR      DATA   U_CHAR   00A0H  1
+fx_hue . . . . . . . . . . . . . . . .  STATIC   PDATA  U_CHAR   0000H  1
+P3 . . . . . . . . . . . . . . . . . .  SFR      DATA   U_CHAR   00B0H  1
+P4 . . . . . . . . . . . . . . . . . .  SFR      DATA   U_CHAR   00C0H  1
+P5 . . . . . . . . . . . . . . . . . .  SFR      DATA   U_CHAR   00C8H  1
+P6 . . . . . . . . . . . . . . . . . .  SFR      DATA   U_CHAR   00E8H  1
+P7 . . . . . . . . . . . . . . . . . .  SFR      DATA   U_CHAR   00F8H  1
+IE . . . . . . . . . . . . . . . . . .  SFR      DATA   U_CHAR   00A8H  1
+IP . . . . . . . . . . . . . . . . . .  SFR      DATA   U_CHAR   00B8H  1
+WS2812_Effect. . . . . . . . . . . . .  PUBLIC   CODE   PROC     0000H  -----
+  seeking. . . . . . . . . . . . . . .  AUTO     DATA   BIT      0000H  1
+  val. . . . . . . . . . . . . . . . .  AUTO     PDATA  U_CHAR   0000H  1
+SCON . . . . . . . . . . . . . . . . .  SFR      DATA   U_CHAR   0098H  1
+TCON . . . . . . . . . . . . . . . . .  SFR      DATA   U_CHAR   0088H  1
+fx_breath. . . . . . . . . . . . . . .  STATIC   PDATA  U_CHAR   0001H  1
+Delay50us. . . . . . . . . . . . . . .  STATIC   CODE   PROC     0000H  -----
+  i. . . . . . . . . . . . . . . . . .  AUTO     PDATA  U_CHAR   0000H  1
+WS2812_PIN . . . . . . . . . . . . . .  ABSBIT   -----  BIT      0091H  1
+_WS2812_HSV. . . . . . . . . . . . . .  STATIC   CODE   PROC     0000H  -----
+  hue. . . . . . . . . . . . . . . . .  AUTO     PDATA  U_CHAR   0000H  1
+  val. . . . . . . . . . . . . . . . .  AUTO     PDATA  U_CHAR   0001H  1
+  sec. . . . . . . . . . . . . . . . .  AUTO     PDATA  U_CHAR   0002H  1
+  t. . . . . . . . . . . . . . . . . .  AUTO     PDATA  U_CHAR   0003H  1
+  x. . . . . . . . . . . . . . . . . .  AUTO     PDATA  U_INT    0004H  2
+  r. . . . . . . . . . . . . . . . . .  AUTO     PDATA  U_CHAR   0006H  1
+  g. . . . . . . . . . . . . . . . . .  AUTO     PDATA  U_CHAR   0007H  1
+  b. . . . . . . . . . . . . . . . . .  AUTO     PDATA  U_CHAR   0008H  1
+_WS2812_SetRGB . . . . . . . . . . . .  PUBLIC   CODE   PROC     0000H  -----
+  r. . . . . . . . . . . . . . . . . .  AUTO     PDATA  U_CHAR   0000H  1
+  g. . . . . . . . . . . . . . . . . .  AUTO     PDATA  U_CHAR   0001H  1
+  b. . . . . . . . . . . . . . . . . .  AUTO     PDATA  U_CHAR   0002H  1
+WS2812_Off . . . . . . . . . . . . . .  PUBLIC   CODE   PROC     0000H  -----
+PSW. . . . . . . . . . . . . . . . . .  SFR      DATA   U_CHAR   00D0H  1
+_WS2812_SendByte . . . . . . . . . . .  STATIC   CODE   PROC     0000H  -----
+  dat. . . . . . . . . . . . . . . . .  AUTO     PDATA  U_CHAR   0000H  1
+  j. . . . . . . . . . . . . . . . . .  AUTO     PDATA  U_CHAR   0001H  1
+
+
+MODULE INFORMATION:   STATIC OVERLAYABLE
+   CODE SIZE        =    588    ----
+   CONSTANT SIZE    =   ----    ----
+   XDATA SIZE       =   ----    ----
+   PDATA SIZE       =     18    ----
+   DATA SIZE        =   ----    ----
+   IDATA SIZE       =   ----    ----
+   BIT SIZE         =      1    ----
+END OF MODULE INFORMATION.
+
+
+C51 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)

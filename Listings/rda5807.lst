@@ -1,4 +1,4 @@
-C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 11:12:28 PAGE 1   
+C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 19:31:14 PAGE 1   
 
 
 C51 COMPILER V9.60.0.0, COMPILATION OF MODULE RDA5807
@@ -10,27 +10,28 @@ COMPILER INVOKED BY: C:\Keil_v5\C51\BIN\C51.EXE rda5807.c COMPACT ROM(COMPACT) O
 line level    source
 
    1          //
-   2          // RDA5807FP + STC8G1K08A + WS2812B 联合控制测试 (20MHz 按键功能版)
+   2          // RDA5807FP FM收音机驱动 (硬件I2C, @20MHz)
    3          //
    4          #include "rda5807.h"
    1      =1  #ifndef _RAD5807_H_
    2      =1  #define _RDA5807_H_
    3      =1  
-   4      =1  void RDA5807N_SeekUp(void); //向上搜索
-   5      =1  void RDA5807N_SeekDown(void); //向下搜索
-   6      =1  void rda5807_init(void);
-   7      =1  
-   8      =1  unsigned int RDA5807_GetFreq(void);
-   9      =1  unsigned char RDA5807_GetVolume(void);
-  10      =1  unsigned char RDA5807_GetRSSI(void);  // 信号强度 0~127
-  11      =1  bit RDA5807_SeekBusy(void);           // 1=正在搜台
-  12      =1  
-  13      =1  void Key_Scan(void);          // 按键扫描(音量+/-, 搜台)
-  14      =1  void Delay(unsigned int ms);  // 毫秒延时 (@20MHz)
-  15      =1  
-  16      =1  void WS2812_Effect(bit seeking); // 炫彩灯效, 主循环每100ms调用一次
-  17      =1  
-  18      =1  #endif
+   4      =1  void rda5807_init(unsigned int freq_10x, unsigned char vol); // GPIO/I2C/上电/调谐
+   5      =1  void RDA5807N_PowerOn(void);        // 芯片上电(重新开机用)
+   6      =1  void RDA5807_Standby(void);         // 待机(关机)
+   7      =1  void RDA5807N_SeekUp(void);         //向上搜索
+   8      =1  void RDA5807N_SeekDown(void);       //向下搜索
+   9      =1  void RDA5807_SetFreq(unsigned int freq_10x);    // 760~1080 = 76.0~108.0MHz
+  10      =1  void RDA5807_SetVolume(unsigned char vol);      // 0~15
+  11      =1  
+  12      =1  unsigned int RDA5807_GetFreq(void);
+  13      =1  unsigned char RDA5807_GetVolume(void);
+  14      =1  unsigned char RDA5807_GetRSSI(void);  // 信号强度 0~127
+  15      =1  bit RDA5807_SeekBusy(void);           // 1=正在搜台
+  16      =1  
+  17      =1  void Delay(unsigned int ms);  // 毫秒延时 (@20MHz)
+  18      =1  
+  19      =1  #endif
    5          #include "STC\STC8H.H"
    1      =1  #ifndef __STC8H_H__
    2      =1  #define __STC8H_H__
@@ -61,9 +62,9 @@ line level    source
   27      =1      #define S4TB8                   0x08
   28      =1      #define S4RB8                   0x04
   29      =1      #define S4TI                    0x02
-  30      =1      #define S4RI                    0x01
-C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 11:12:28 PAGE 2   
+C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 19:31:14 PAGE 2   
 
+  30      =1      #define S4RI                    0x01
   31      =1  
   32      =1  sfr         S4BUF       =           0x85;
   33      =1  
@@ -125,9 +126,9 @@ line level    source
   89      =1      sbit    P11         =           P1^1;
   90      =1      sbit    P12         =           P1^2;
   91      =1      sbit    P13         =           P1^3;
-  92      =1      sbit    P14         =           P1^4;
-C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 11:12:28 PAGE 3   
+C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 19:31:14 PAGE 3   
 
+  92      =1      sbit    P14         =           P1^4;
   93      =1      sbit    P15         =           P1^5;
   94      =1      sbit    P16         =           P1^6;
   95      =1      sbit    P17         =           P1^7;
@@ -189,9 +190,9 @@ line level    source
  151      =1      #define S1_S0                   0x40
  152      =1      #define CAN_S1                  0x20
  153      =1      #define CAN_S0                  0x10
- 154      =1      #define SPI_S1                  0x08
-C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 11:12:28 PAGE 4   
+C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 19:31:14 PAGE 4   
 
+ 154      =1      #define SPI_S1                  0x08
  155      =1      #define SPI_S0                  0x04
  156      =1      #define LIN_S1                  0x02
  157      =1      #define LIN_S0                  0x01
@@ -253,9 +254,9 @@ line level    source
  213      =1      sbit    INT0        =           P3^2;
  214      =1      sbit    TXD         =           P3^1;
  215      =1      sbit    RXD         =           P3^0;
- 216      =1  
-C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 11:12:28 PAGE 5   
+C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 19:31:14 PAGE 5   
 
+ 216      =1  
  217      =1  sfr         P3M1        =           0xb1;
  218      =1  sfr         P3M0        =           0xb2;
  219      =1  sfr         P4M1        =           0xb3;
@@ -317,9 +318,9 @@ line level    source
  275      =1      #define ADC_EPWMT               0x10
  276      =1  
  277      =1  sfr         ADC_RES     =           0xbd;
- 278      =1  sfr         ADC_RESL    =           0xbe;
-C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 11:12:28 PAGE 6   
+C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 19:31:14 PAGE 6   
 
+ 278      =1  sfr         ADC_RESL    =           0xbe;
  279      =1  
  280      =1  sfr         P4          =           0xc0;
  281      =1      sbit    P40         =           P4^0;
@@ -381,9 +382,9 @@ line level    source
  337      =1  sfr         SPDAT       =           0xcf;
  338      =1  
  339      =1  sfr         PSW         =           0xd0;
- 340      =1      sbit    CY          =           PSW^7;
-C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 11:12:28 PAGE 7   
+C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 19:31:14 PAGE 7   
 
+ 340      =1      sbit    CY          =           PSW^7;
  341      =1      sbit    AC          =           PSW^6;
  342      =1      sbit    F0          =           PSW^5;
  343      =1      sbit    RS1         =           PSW^4;
@@ -445,9 +446,9 @@ line level    source
  399      =1      #define CMPRES                  0x01
  400      =1  
  401      =1  sfr         CMPCR2      =           0xe7;
- 402      =1      #define INVCMPO                 0x80
-C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 11:12:28 PAGE 8   
+C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 19:31:14 PAGE 8   
 
+ 402      =1      #define INVCMPO                 0x80
  403      =1      #define DISFLT                  0x40
  404      =1  
  405      =1  sfr         P6          =           0xe8;
@@ -509,9 +510,9 @@ line level    source
  461      =1  /////////////////////////////////////////////////
  462      =1  //
  463      =1  //�������⹦�ܼĴ���λ����չRAM����
- 464      =1  //������Щ�Ĵ���,���Ƚ�EAXFR����Ϊ1,�ſ�������д
-C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 11:12:28 PAGE 9   
+C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 19:31:14 PAGE 9   
 
+ 464      =1  //������Щ�Ĵ���,���Ƚ�EAXFR����Ϊ1,�ſ�������д
  465      =1  //    EAXFR = 1;
  466      =1  //����
  467      =1  //    P_SW2 |= 0x80;
@@ -573,9 +574,9 @@ line level    source
  523      =1  #define     P0IE                    (*(unsigned char volatile xdata *)0xfe30)
  524      =1  #define     P1IE                    (*(unsigned char volatile xdata *)0xfe31)
  525      =1  #define     P2IE                    (*(unsigned char volatile xdata *)0xfe32)
- 526      =1  #define     P3IE                    (*(unsigned char volatile xdata *)0xfe33)
-C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 11:12:28 PAGE 10  
+C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 19:31:14 PAGE 10  
 
+ 526      =1  #define     P3IE                    (*(unsigned char volatile xdata *)0xfe33)
  527      =1  #define     P4IE                    (*(unsigned char volatile xdata *)0xfe34)
  528      =1  #define     P5IE                    (*(unsigned char volatile xdata *)0xfe35)
  529      =1  #define     P6IE                    (*(unsigned char volatile xdata *)0xfe36)
@@ -637,9 +638,9 @@ line level    source
  585      =1  #define     I2CMSAUX                (*(unsigned char volatile xdata *)0xfe88)
  586      =1  
  587      =1  #define     RSTFLAG                 (*(unsigned char volatile xdata *)0xfe99)
- 588      =1  
-C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 11:12:28 PAGE 11  
+C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 19:31:14 PAGE 11  
 
+ 588      =1  
  589      =1  #define     TM0PS                   (*(unsigned char volatile xdata *)0xfea0)
  590      =1  #define     TM1PS                   (*(unsigned char volatile xdata *)0xfea1)
  591      =1  #define     TM2PS                   (*(unsigned char volatile xdata *)0xfea2)
@@ -701,9 +702,9 @@ line level    source
  647      =1  
  648      =1  #define     PWM2_CR1                (*(unsigned char volatile xdata *)0xfee0)
  649      =1  #define     PWM2_CR2                (*(unsigned char volatile xdata *)0xfee1)
- 650      =1  #define     PWM2_SMCR               (*(unsigned char volatile xdata *)0xfee2)
-C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 11:12:28 PAGE 12  
+C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 19:31:14 PAGE 12  
 
+ 650      =1  #define     PWM2_SMCR               (*(unsigned char volatile xdata *)0xfee2)
  651      =1  #define     PWM2_ETR                (*(unsigned char volatile xdata *)0xfee3)
  652      =1  #define     PWM2_IER                (*(unsigned char volatile xdata *)0xfee4)
  653      =1  #define     PWM2_SR1                (*(unsigned char volatile xdata *)0xfee5)
@@ -765,9 +766,9 @@ line level    source
  709      =1  #define     PWMA_CCER1              (*(unsigned char volatile xdata *)0xfecc)
  710      =1  #define     PWMA_CCER2              (*(unsigned char volatile xdata *)0xfecd)
  711      =1  #define     PWMA_CNTR               (*(unsigned  int volatile xdata *)0xfece)
- 712      =1  #define     PWMA_CNTRH              (*(unsigned char volatile xdata *)0xfece)
-C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 11:12:28 PAGE 13  
+C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 19:31:14 PAGE 13  
 
+ 712      =1  #define     PWMA_CNTRH              (*(unsigned char volatile xdata *)0xfece)
  713      =1  #define     PWMA_CNTRL              (*(unsigned char volatile xdata *)0xfecf)
  714      =1  #define     PWMA_PSCR               (*(unsigned  int volatile xdata *)0xfed0)
  715      =1  #define     PWMA_PSCRH              (*(unsigned char volatile xdata *)0xfed0)
@@ -829,9 +830,9 @@ line level    source
  771      =1  #define     PWMB_CCR8H              (*(unsigned char volatile xdata *)0xfefb)
  772      =1  #define     PWMB_CCR8L              (*(unsigned char volatile xdata *)0xfefc)
  773      =1  #define     PWMB_BKR                (*(unsigned char volatile xdata *)0xfefd)
- 774      =1  #define     PWMB_DTR                (*(unsigned char volatile xdata *)0xfefe)
-C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 11:12:28 PAGE 14  
+C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 19:31:14 PAGE 14  
 
+ 774      =1  #define     PWMB_DTR                (*(unsigned char volatile xdata *)0xfefe)
  775      =1  #define     PWMB_OISR               (*(unsigned char volatile xdata *)0xfeff)
  776      =1  
  777      =1  /////////////////////////////////////////////////
@@ -893,9 +894,9 @@ line level    source
  833      =1  #define     UR2TOTL                 (*(unsigned char volatile xdata *)0xfd77)
  834      =1  
  835      =1  #define     SPITOCR                 (*(unsigned char volatile xdata *)0xfd80)
- 836      =1  #define     SPITOSR                 (*(unsigned char volatile xdata *)0xfd81)
-C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 11:12:28 PAGE 15  
+C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 19:31:14 PAGE 15  
 
+ 836      =1  #define     SPITOSR                 (*(unsigned char volatile xdata *)0xfd81)
  837      =1  #define     SPITOTH                 (*(unsigned char volatile xdata *)0xfd82)
  838      =1  #define     SPITOTL                 (*(unsigned char volatile xdata *)0xfd83)
  839      =1  #define     I2CTOCR                 (*(unsigned char volatile xdata *)0xfd84)
@@ -957,9 +958,9 @@ line level    source
  895      =1  
  896      =1  #define     MD3                     (*(unsigned char volatile xdata *)0xfcf0)
  897      =1  #define     MD2                     (*(unsigned char volatile xdata *)0xfcf1)
- 898      =1  #define     MD1                     (*(unsigned char volatile xdata *)0xfcf2)
-C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 11:12:28 PAGE 16  
+C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 19:31:14 PAGE 16  
 
+ 898      =1  #define     MD1                     (*(unsigned char volatile xdata *)0xfcf2)
  899      =1  #define     MD0                     (*(unsigned char volatile xdata *)0xfcf3)
  900      =1  #define     MD5                     (*(unsigned char volatile xdata *)0xfcf4)
  901      =1  #define     MD4                     (*(unsigned char volatile xdata *)0xfcf5)
@@ -1021,9 +1022,9 @@ line level    source
  957      =1  #define     TSCTRL                  (*(unsigned char volatile xdata *)0xfb45)
  958      =1  #define     TSSTA1                  (*(unsigned char volatile xdata *)0xfb46)
  959      =1  #define     TSSTA2                  (*(unsigned char volatile xdata *)0xfb47)
- 960      =1  #define     TSRT                    (*(unsigned char volatile xdata *)0xfb48)
-C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 11:12:28 PAGE 17  
+C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 19:31:14 PAGE 17  
 
+ 960      =1  #define     TSRT                    (*(unsigned char volatile xdata *)0xfb48)
  961      =1  #define     TSDAT                   (*(unsigned int  volatile xdata *)0xfb49)
  962      =1  #define     TSDATH                  (*(unsigned char volatile xdata *)0xfb49)
  963      =1  #define     TSDATL                  (*(unsigned char volatile xdata *)0xfb4A)
@@ -1085,9 +1086,9 @@ line level    source
 1019      =1  #define     BLINKRATE               (*(unsigned char volatile xdata *)0xfb86)
 1020      =1  #define     LCDCR                   (*(unsigned char volatile xdata *)0xfb87)
 1021      =1  #define     COMON                   (*(unsigned char volatile xdata *)0xfb88)
-1022      =1  #define     SEGON1                  (*(unsigned char volatile xdata *)0xfb8a)
-C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 11:12:28 PAGE 18  
+C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 19:31:14 PAGE 18  
 
+1022      =1  #define     SEGON1                  (*(unsigned char volatile xdata *)0xfb8a)
 1023      =1  #define     SEGON2                  (*(unsigned char volatile xdata *)0xfb8b)
 1024      =1  #define     SEGON3                  (*(unsigned char volatile xdata *)0xfb8c)
 1025      =1  #define     SEGON4                  (*(unsigned char volatile xdata *)0xfb8d)
@@ -1149,9 +1150,9 @@ line level    source
 1081      =1  #define     DMA_ADC_ITVL            (*(unsigned char volatile xdata *)0xfa1f)
 1082      =1  
 1083      =1  #define     DMA_SPI_CFG             (*(unsigned char volatile xdata *)0xfa20)
-1084      =1  #define     DMA_SPI_CR              (*(unsigned char volatile xdata *)0xfa21)
-C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 11:12:28 PAGE 19  
+C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 19:31:14 PAGE 19  
 
+1084      =1  #define     DMA_SPI_CR              (*(unsigned char volatile xdata *)0xfa21)
 1085      =1  #define     DMA_SPI_STA             (*(unsigned char volatile xdata *)0xfa22)
 1086      =1  #define     DMA_SPI_AMT             (*(unsigned char volatile xdata *)0xfa23)
 1087      =1  #define     DMA_SPI_DONE            (*(unsigned char volatile xdata *)0xfa24)
@@ -1213,9 +1214,9 @@ line level    source
 1143      =1  #define     DMA_UR4T_STA            (*(unsigned char volatile xdata *)0xfa62)
 1144      =1  #define     DMA_UR4T_AMT            (*(unsigned char volatile xdata *)0xfa63)
 1145      =1  #define     DMA_UR4T_DONE           (*(unsigned char volatile xdata *)0xfa64)
-1146      =1  #define     DMA_UR4T_TXAH           (*(unsigned char volatile xdata *)0xfa65)
-C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 11:12:28 PAGE 20  
+C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 19:31:14 PAGE 20  
 
+1146      =1  #define     DMA_UR4T_TXAH           (*(unsigned char volatile xdata *)0xfa65)
 1147      =1  #define     DMA_UR4T_TXAL           (*(unsigned char volatile xdata *)0xfa66)
 1148      =1  #define     DMA_UR4R_CFG            (*(unsigned char volatile xdata *)0xfa68)
 1149      =1  #define     DMA_UR4R_CR             (*(unsigned char volatile xdata *)0xfa69)
@@ -1277,9 +1278,9 @@ line level    source
 1205      =1  #define     DMA_I2CR_RXAH           (*(unsigned char volatile xdata *)0xfaa5)
 1206      =1  #define     DMA_I2CR_RXAL           (*(unsigned char volatile xdata *)0xfaa6)
 1207      =1  
-1208      =1  #define     DMA_I2CT_AMTH           (*(unsigned char volatile xdata *)0xfaa8)
-C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 11:12:28 PAGE 21  
+C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 19:31:14 PAGE 21  
 
+1208      =1  #define     DMA_I2CT_AMTH           (*(unsigned char volatile xdata *)0xfaa8)
 1209      =1  #define     DMA_I2CT_DONEH          (*(unsigned char volatile xdata *)0xfaa9)
 1210      =1  #define     DMA_I2CR_AMTH           (*(unsigned char volatile xdata *)0xfaaa)
 1211      =1  #define     DMA_I2CR_DONEH          (*(unsigned char volatile xdata *)0xfaab)
@@ -1341,9 +1342,9 @@ line level    source
 1267      =1  #define     QSPI_AR1                (*(unsigned char volatile xdata *)0xf918)
 1268      =1  #define     QSPI_AR2                (*(unsigned char volatile xdata *)0xf919)
 1269      =1  #define     QSPI_AR3                (*(unsigned char volatile xdata *)0xf91a)
-1270      =1  #define     QSPI_AR4                (*(unsigned char volatile xdata *)0xf91b)
-C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 11:12:28 PAGE 22  
+C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 19:31:14 PAGE 22  
 
+1270      =1  #define     QSPI_AR4                (*(unsigned char volatile xdata *)0xf91b)
 1271      =1  #define     QSPI_ABR1               (*(unsigned char volatile xdata *)0xf91c)
 1272      =1  #define     QSPI_DR                 (*(unsigned char volatile xdata *)0xf920)
 1273      =1  #define     QSPI_PSMKR1             (*(unsigned char volatile xdata *)0xf924)
@@ -1405,9 +1406,9 @@ line level    source
 1329      =1  #define     RSTIF                   0x04
 1330      =1  #define     RSUIF                   0x02
 1331      =1  #define     SUSIF                   0x01
-1332      =1  #define     INTRIN1E                (USBBASE + 7)
-C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 11:12:28 PAGE 23  
+C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 19:31:14 PAGE 23  
 
+1332      =1  #define     INTRIN1E                (USBBASE + 7)
 1333      =1  #define     EP5INIE                 0x20
 1334      =1  #define     EP4INIE                 0x10
 1335      =1  #define     EP3INIE                 0x08
@@ -1469,9 +1470,9 @@ line level    source
 1391      =1  #define     OUTENDMA                0x20
 1392      =1  #define     OUTDMAMD                0x10
 1393      =1  #define     COUNT0                  (USBBASE + 22)
-1394      =1  #define     OUTCOUNT1               (USBBASE + 22)
-C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 11:12:28 PAGE 24  
+C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 19:31:14 PAGE 24  
 
+1394      =1  #define     OUTCOUNT1               (USBBASE + 22)
 1395      =1  #define     OUTCOUNT2               (USBBASE + 23)
 1396      =1  #define     FIFO0                   (USBBASE + 32)
 1397      =1  #define     FIFO1                   (USBBASE + 33)
@@ -1533,9 +1534,9 @@ line level    source
 1453      =1  #define     DMA_UR4R_VECTOR         57      //01CBH
 1454      =1  #define     DMA_LCM_VECTOR          58      //01D3H
 1455      =1  #define     LCM_VECTOR              59      //01DBH
-1456      =1  #define     DMA_I2CT_VECTOR         60      //01E3H
-C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 11:12:28 PAGE 25  
+C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 19:31:14 PAGE 25  
 
+1456      =1  #define     DMA_I2CT_VECTOR         60      //01E3H
 1457      =1  #define     DMA_I2CR_VECTOR         61      //01EBH
 1458      =1  #define     DMA_QSPI_VECTOR         65      //020BH
 1459      =1  #define     QSPI_VECTOR             66      //0213H
@@ -1597,9 +1598,9 @@ line level    source
    6          #include <intrins.h>
    1      =1  /*--------------------------------------------------------------------------
    2      =1  INTRINS.H
-   3      =1  
-C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 11:12:28 PAGE 26  
+C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 19:31:14 PAGE 26  
 
+   3      =1  
    4      =1  Intrinsic functions for C51.
    5      =1  Copyright (c) 1988-2010 Keil Elektronik GmbH and ARM Germany GmbH
    6      =1  All rights reserved.
@@ -1638,286 +1639,182 @@ line level    source
   39      =1  #endif
   40      =1  
    7          
-   8          #pragma ot(0) // 禁用编译器优化，保护 WS2812B 时序
+   8          #pragma ot(0) // 禁用编译器优化，保证延时函数精度
    9          
-  10          #define DevAddrW 0x22 
-  11          #define FM_MIN   870  // 最低频率 87.0 MHz (放大10倍存储)
-  12          #define FM_MAX   1080 // 最高频率 108.0 MHz
-  13          
-  14          typedef unsigned char uint8;
-  15          typedef unsigned short int uint16;
-  16          
-  17          sbit WS2812_PIN = P1^1; 
-  18          
-  19          // 按键引脚定义
-  20          sbit KEY_VOL_UP   = P1^3;
-  21          sbit KEY_VOL_DOWN = P1^2;
-  22          sbit KEY_FREQ_UP  = P1^7;
-  23          sbit KEY_FREQ_DN  = P1^6;
-  24          sbit KEY_POWER  = P5^4;
-  25          
-  26          
-  27          
-  28          uint8 current_volume = 10;  // 当前音量 (0-15)
-  29          uint16 current_freq  = 986; // 当前频率 (默认 98.6 MHz)
-  30          
-  31          // ----------------- 基础 I2C 驱动 -----------------
-C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 11:12:28 PAGE 27  
+  10          #define DevAddrW 0x22
+  11          
+  12          typedef unsigned char uint8;
+  13          typedef unsigned short int uint16;
+  14          
+  15          // ----------------- 基础 I2C 驱动 -----------------
+  16          void Wait() { while (!(I2CMSST & 0x40)); I2CMSST &= ~0x40; }
+  17          void Start() { I2CMSCR = 0x01; Wait(); }
+  18          void SendData(char dat) { I2CTXD = dat; I2CMSCR = 0x02; Wait(); }
+  19          void RecvACK() { I2CMSCR = 0x03; Wait(); }
+  20          void Stop(void) { I2CMSCR = 0x06; Wait(); }
+  21          
+  22          // 接收一个字节 (硬件I2C master receive)
+  23          unsigned char RecvData() {
+  24   1          I2CMSCR = 0x04;
+  25   1          Wait();
+  26   1          return I2CRXD;
+  27   1      }
+  28          
+  29          // 发送 ACK/NACK：SendACK(0)=ACK, SendACK(1)=NACK
+  30          void SendACK(bit nack) {
+C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 19:31:14 PAGE 27  
 
-  32          void Wait() { while (!(I2CMSST & 0x40)); I2CMSST &= ~0x40; }
-  33          void Start() { I2CMSCR = 0x01; Wait(); }
-  34          void SendData(char dat) { I2CTXD = dat; I2CMSCR = 0x02; Wait(); }
-  35          void RecvACK() { I2CMSCR = 0x03; Wait(); }
-  36          void Stop(void) { I2CMSCR = 0x06; Wait(); }
-  37          
-  38          // 接收一个字节 (硬件I2C master receive)
-  39          unsigned char RecvData() {
-  40   1          I2CMSCR = 0x04;
-  41   1          Wait();
-  42   1          return I2CRXD;
-  43   1      }
-  44          
-  45          // 发送 ACK/NACK：SendACK(0)=ACK, SendACK(1)=NACK
-  46          void SendACK(bit nack) {
-  47   1          I2CMSST = nack ? 0x01 : 0x00;
-  48   1          I2CMSCR = 0x05;
-  49   1          Wait();
-  50   1      }
-  51          
-  52          // ----------------- 延时函数 (@20MHz) -----------------
-  53          void Delay50us(void) { unsigned char i = 125; while (--i); }
-  54          void Delay1ms(void) { unsigned char i, j; i = 26; j = 247; do { while (--j); } while (--i); }
-  55          void Delay(uint16 n) { uint16 i; for (i = 0; i < n; i++) Delay1ms(); }
-  56          
-  57          // ----------------- RDA5807 驱动 -----------------
-  58          void RDA5807N_SendRegData(uint8 addrw, uint8 RegAddr, uint8 DATH, uint8 DATL)
-  59          {
-  60   1          Start(); SendData(addrw); RecvACK();
-  61   1          SendData(RegAddr); RecvACK();
-  62   1          SendData(DATH); RecvACK();
-  63   1          SendData(DATL); RecvACK();
-  64   1          Stop(); 
-  65   1      }
-  66          
-  67          void RDA5807N_PowerOn(void)
-  68          {
-  69   1          RDA5807N_SendRegData(DevAddrW, 0x02, 0xD0, 0x01); 
-  70   1          Delay(70);
-  71   1          RDA5807N_SendRegData(DevAddrW, 0x04, 0x00, 0x10); // GPIO15 设为普通输出
-  72   1          Delay(70);
-  73   1          RDA5807N_SendRegData(DevAddrW, 0x05, 0x88, (0x80 | current_volume)); 
-  74   1      }
-  75          
-  76          // 设置频率函数
-  77          void RDA5807_SetFreq(uint16 freq_10x)
-  78          {
-  79   1          uint16 tune = (freq_10x * 4) - 8750; // 核心计算公式
-  80   1          uint8 datH = 0x40 | (tune >> 8);     // 0x40 包含 XOSC=1
-  81   1          uint8 datL = tune & 0xFF;
-  82   1          RDA5807N_SendRegData(DevAddrW, 0x03, datH, datL);
-  83   1      }
-  84          
-  85          // 设置音量函数
-  86          void RDA5807_SetVolume(uint8 vol)
+  31   1          I2CMSST = nack ? 0x01 : 0x00;
+  32   1          I2CMSCR = 0x05;
+  33   1          Wait();
+  34   1      }
+  35          
+  36          // ----------------- 延时函数 (@20MHz) -----------------
+  37          void Delay1ms(void) { unsigned char i, j; i = 26; j = 247; do { while (--j); } while (--i); }
+  38          void Delay(uint16 n) { uint16 i; for (i = 0; i < n; i++) Delay1ms(); }
+  39          
+  40          // ----------------- RDA5807 驱动 -----------------
+  41          void RDA5807N_SendRegData(uint8 addrw, uint8 RegAddr, uint8 DATH, uint8 DATL)
+  42          {
+  43   1          Start(); SendData(addrw); RecvACK();
+  44   1          SendData(RegAddr); RecvACK();
+  45   1          SendData(DATH); RecvACK();
+  46   1          SendData(DATL); RecvACK();
+  47   1          Stop();
+  48   1      }
+  49          
+  50          void RDA5807N_PowerOn(void)
+  51          {
+  52   1          RDA5807N_SendRegData(DevAddrW, 0x02, 0xD0, 0x01);
+  53   1          Delay(70);
+  54   1          RDA5807N_SendRegData(DevAddrW, 0x04, 0x00, 0x10); // GPIO15 设为普通输出
+  55   1          Delay(70);
+  56   1      }
+  57          
+  58          // 待机(关机): 关闭芯片
+  59          void RDA5807_Standby(void)
+  60          {
+  61   1          RDA5807N_SendRegData(DevAddrW, 0x02, 0x00, 0x00);
+  62   1      }
+  63          
+  64          // 设置频率函数 (freq_10x: 760~1080, 即76.0~108.0MHz)
+  65          // 寄存器0x03: CHAN[15:6]=频道号, bit4=TUNE启动调谐, bit3:2=BAND(10: 76.0起), bit1:0=SPACE(00: 
+             -100kHz)
+  66          void RDA5807_SetFreq(uint16 freq_10x)
+  67          {
+  68   1          uint16 chan;
+  69   1          uint16 reg;
+  70   1      
+  71   1          if (freq_10x < 760)  freq_10x = 760;
+  72   1          if (freq_10x > 1080) freq_10x = 1080;
+  73   1          chan = freq_10x - 760;
+  74   1          reg  = ((chan & 0x03FF) << 6) | 0x0018; // CHAN<<6 | TUNE(bit4)=1 | BAND=10(76-108M), SPACE=00(100kHz)
+  75   1          RDA5807N_SendRegData(DevAddrW, 0x03, (uint8)(reg >> 8), (uint8)reg);
+  76   1      }
+  77          
+  78          // 设置音量函数 (vol: 0~15)
+  79          void RDA5807_SetVolume(uint8 vol)
+  80          {
+  81   1          if (vol > 15) vol = 15;
+  82   1          // 寄存器 0x05: 0x88 为固定配置高位，低4位为音量
+  83   1          RDA5807N_SendRegData(DevAddrW, 0x05, 0x88, (0x80 | vol));
+  84   1      }
+  85          
+  86          void RDA5807N_SeekUp(void) //向上搜索
   87          {
-  88   1          if(vol > 15) vol = 15;
-  89   1          // 寄存器 0x05: 0x88 为固定配置高位，低4位为音量
-  90   1          RDA5807N_SendRegData(DevAddrW, 0x05, 0x88, (0x80 | vol)); 
-  91   1      }
-  92          
-  93          void RDA5807N_SeekUp(void) //向上搜索
-C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 11:12:28 PAGE 28  
+  88   1          RDA5807N_SendRegData(DevAddrW,0x02,0xD3,0x01);
+  89   1      }
+  90          
+  91          void RDA5807N_SeekDown(void) //向下搜索
+C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 19:31:14 PAGE 28  
 
-  94          {
-  95   1          RDA5807N_SendRegData(DevAddrW,0x02,0xD3,0x01);
-  96   1      }
+  92          {
+  93   1          RDA5807N_SendRegData(DevAddrW,0x02,0xD3-2,0x01);
+  94   1      }
+  95          
+  96          #define DevAddrR 0x23 // 读地址 (0x22 | 0x01)
   97          
-  98          void RDA5807N_SeekDown(void) //向下搜索
-  99          {
- 100   1          RDA5807N_SendRegData(DevAddrW,0x02,0xD3-2,0x01);
- 101   1      }
- 102          
- 103          // ----------------- WS2812B 驱动 (@20MHz) -----------------
- 104          void WS2812_SendByte(unsigned char dat)
- 105          {
- 106   1          unsigned char j;
- 107   1          for (j = 0; j < 8; j++)
- 108   1          {
- 109   2              if (dat & 0x80) 
- 110   2              {
- 111   3                  WS2812_PIN = 1;
- 112   3                  _nop_(); _nop_(); _nop_(); _nop_(); _nop_(); _nop_(); _nop_();
- 113   3                  _nop_(); _nop_(); _nop_(); _nop_(); _nop_(); _nop_(); _nop_();
- 114   3                  WS2812_PIN = 0;
- 115   3                  _nop_(); _nop_(); _nop_(); _nop_(); _nop_(); _nop_();
- 116   3                  _nop_(); _nop_(); _nop_(); _nop_(); _nop_();
- 117   3              }
- 118   2              else 
- 119   2              {
- 120   3                  WS2812_PIN = 1;
- 121   3                  _nop_(); _nop_(); _nop_(); _nop_(); _nop_(); _nop_();
- 122   3                  WS2812_PIN = 0;
- 123   3                  _nop_(); _nop_(); _nop_(); _nop_(); _nop_(); _nop_(); _nop_();
- 124   3                  _nop_(); _nop_(); _nop_(); _nop_(); _nop_(); _nop_(); _nop_(); _nop_();
- 125   3              }
- 126   2              dat <<= 1;
- 127   2          }
- 128   1      }
- 129          
- 130          void WS2812_SetRGB(unsigned char r, unsigned char g, unsigned char b)
- 131          {
- 132   1          WS2812_PIN = 0; Delay50us();
- 133   1          WS2812_SendByte(g); WS2812_SendByte(r); WS2812_SendByte(b);
- 134   1      }
- 135          
- 136          // ----------------- 按键扫描 (非阻塞) -----------------
- 137          void Key_Scan()
- 138          {
- 139   1          // 快速去抖动：检测按下后延时 5ms 再次确认
- 140   1          if (KEY_VOL_UP == 0) { Delay(5); if (KEY_VOL_UP == 0) { if(current_volume < 15) { current_volume++; RD
-             -A5807_SetVolume(current_volume); } } }
- 141   1          if (KEY_VOL_DOWN == 0) { Delay(5); if (KEY_VOL_DOWN == 0) { if(current_volume > 0) { current_volume--;
-             - RDA5807_SetVolume(current_volume); } } }
- 142   1          
- 143   1          if (KEY_FREQ_UP == 0) { Delay(5); if (KEY_FREQ_UP == 0)  RDA5807N_SeekUp();  }
- 144   1          if (KEY_FREQ_DN == 0) { Delay(5); if (KEY_FREQ_DN == 0)  RDA5807N_SeekDown(); }
- 145   1      }
- 146          
- 147          
- 148          #define DevAddrR 0x23 // 读地址 (0x22 | 0x01)
+  98          // 读取 16 位寄存器数据
+  99          unsigned int RDA5807N_ReadRegData(unsigned char RegAddr) {
+ 100   1          unsigned char datH, datL;
+ 101   1          unsigned int result;
+ 102   1      
+ 103   1          Start();
+ 104   1          SendData(DevAddrW); RecvACK(); // 1. 写模式，发送设备地址 0x22
+ 105   1          SendData(RegAddr);  RecvACK(); // 2. 发送要读取的寄存器地址
+ 106   1      
+ 107   1          Start();                       // 3. 重新发送 Start 信号 (Repeated Start)
+ 108   1          SendData(DevAddrR); RecvACK(); // 4. 切换为读模式，发送设备地址 0x23
+ 109   1      
+ 110   1          datH = RecvData(); SendACK(0); // 5. 读取高字节，发送 ACK
+ 111   1          datL = RecvData(); SendACK(1); // 6. 读取低字节，发送 NACK (表示读取结束)
+ 112   1          Stop();
+ 113   1      
+ 114   1          result = ((unsigned int)datH << 8) | datL; // 组合成 16 位数据
+ 115   1          return result;
+ 116   1      }
+ 117          
+ 118          // 获取当前频率 (返回放大10倍的整数，例如 986 代表 98.6 MHz)
+ 119          unsigned int RDA5807_GetFreq(void) {
+ 120   1          unsigned int reg0A_val;
+ 121   1          unsigned int channel;
+ 122   1          unsigned int freq_10x;
+ 123   1      
+ 124   1          reg0A_val = RDA5807N_ReadRegData(0x0A); // 读取状态寄存器 0x0A
+ 125   1          channel = reg0A_val & 0x03FF;           // 提取低 10 位的 CHAN 值
+ 126   1      
+ 127   1          // 核心换算公式：频率(MHz) = 76.0 + CHAN * 0.1 (BAND=10起点76.0MHz)
+ 128   1          // 为了保持整数运算，放大 10 倍：freq_10x = 760 + CHAN
+ 129   1          freq_10x = 760 + channel;
+ 130   1      
+ 131   1          return freq_10x;
+ 132   1      }
+ 133          
+ 134          // 获取当前音量 (返回 0-15)
+ 135          unsigned char RDA5807_GetVolume(void) {
+ 136   1          unsigned int reg05_val;
+ 137   1          unsigned char vol;
+ 138   1      
+ 139   1          reg05_val = RDA5807N_ReadRegData(0x05); // 读取音量控制寄存器 0x05
+ 140   1          vol = reg05_val & 0x000F;               // 提取低 4 位的 VOLUME 值
+ 141   1      
+ 142   1          return (unsigned char)vol;
+ 143   1      }
+ 144          
+ 145          // 获取信号强度 RSSI (寄存器0x0B的bit15:9, 范围 0~127)
+ 146          unsigned char RDA5807_GetRSSI(void) {
+ 147   1          return (unsigned char)(RDA5807N_ReadRegData(0x0B) >> 9);
+ 148   1      }
  149          
- 150          // 读取 16 位寄存器数据
- 151          unsigned int RDA5807N_ReadRegData(unsigned char RegAddr) {
- 152   1          unsigned char datH, datL;
- 153   1          unsigned int result;
-C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 11:12:28 PAGE 29  
+ 150          // 是否正在搜台 (0x0A的STC位: 1=调谐完成, 0=搜台中)
+ 151          bit RDA5807_SeekBusy(void) {
+ 152   1          return (RDA5807N_ReadRegData(0x0A) & 0x8000) ? 0 : 1;
+ 153   1      }
+C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 19:31:14 PAGE 29  
 
- 154   1      
- 155   1          Start();
- 156   1          SendData(DevAddrW); RecvACK(); // 1. 写模式，发送设备地址 0x22
- 157   1          SendData(RegAddr);  RecvACK(); // 2. 发送要读取的寄存器地址
- 158   1      
- 159   1          Start();                       // 3. 重新发送 Start 信号 (Repeated Start)
- 160   1          SendData(DevAddrR); RecvACK(); // 4. 切换为读模式，发送设备地址 0x23
+ 154          
+ 155          // 初始化: GPIO/I2C配置 + 上电 + 调谐到指定频率音量 (开机不再自动搜台)
+ 156          void rda5807_init(uint16 freq_10x, uint8 vol)
+ 157          {
+ 158   1          P1M0 = 0x00; P1M1 = 0x00; // P1 设为准双向口(带内部上拉)
+ 159   1          P3M0 = 0x00; P3M1 = 0x00;
+ 160   1          P5M0 = 0x00; P5M1 = 0x00;
  161   1      
- 162   1          datH = RecvData(); SendACK(0); // 5. 读取高字节，发送 ACK
- 163   1          datL = RecvData(); SendACK(1); // 6. 读取低字节，发送 NACK (表示读取结束)
- 164   1          Stop();
- 165   1      
- 166   1          result = ((unsigned int)datH << 8) | datL; // 组合成 16 位数据
- 167   1          return result;
- 168   1      }
- 169          
- 170          // 获取当前频率 (返回放大10倍的整数，例如 986 代表 98.6 MHz)
- 171          unsigned int RDA5807_GetFreq(void) {
- 172   1          unsigned int reg0A_val;
- 173   1          unsigned int channel;
- 174   1          unsigned int freq_10x;
- 175   1      
- 176   1          reg0A_val = RDA5807N_ReadRegData(0x0A); // 读取状态寄存器 0x0A
- 177   1          channel = reg0A_val & 0x03FF;           // 提取低 10 位的 CHAN 值
- 178   1      
- 179   1          // 核心换算公式：频率(MHz) = 87.5 + CHAN * 0.1
- 180   1          // 为了保持整数运算，放大 10 倍：freq_10x = 875 + CHAN
- 181   1          freq_10x = 875 + channel; 
- 182   1          
- 183   1          return freq_10x; 
- 184   1      }
- 185          
- 186          // 获取当前音量 (返回 0-15)
- 187          unsigned char RDA5807_GetVolume(void) {
- 188   1          unsigned int reg05_val;
- 189   1          unsigned char vol;
- 190   1      
- 191   1          reg05_val = RDA5807N_ReadRegData(0x05); // 读取音量控制寄存器 0x05
- 192   1          vol = reg05_val & 0x000F;               // 提取低 4 位的 VOLUME 值
- 193   1      
- 194   1          return (unsigned char)vol;
- 195   1      }
- 196          
- 197          
- 198          
- 199          
- 200          void rda5807_init(void)
- 201          {
- 202   1          P1M0 = 0x00; P1M1 = 0x00; // P1 设为准双向口(带内部上拉)
- 203   1          P3M0 = 0x00; P3M1 = 0x00;
- 204   1          P5M0 = 0x00; P5M1 = 0x00; 
- 205   1      
- 206   1          P_SW2 = 0x80; 
- 207   1          I2CCFG = 0xCE; // 20MHz 下保持约 66.6kHz 波特率
- 208   1      
- 209   1          RDA5807N_PowerOn(); 
- 210   1          Delay(60);
- 211   1          RDA5807N_SeekUp();
- 212   1          
- 213   1          WS2812_SetRGB(0, 0, 0); 
- 214   1      
- 215   1          
-C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 11:12:28 PAGE 30  
-
- 216   1      }
- 217          
- 218          // 获取信号强度 RSSI (寄存器0x0B的bit15:9, 范围 0~127)
- 219          unsigned char RDA5807_GetRSSI(void) {
- 220   1          return (unsigned char)(RDA5807N_ReadRegData(0x0B) >> 9);
- 221   1      }
- 222          
- 223          // 是否正在搜台 (0x0A的STC位: 1=调谐完成, 0=搜台中)
- 224          bit RDA5807_SeekBusy(void) {
- 225   1          return (RDA5807N_ReadRegData(0x0A) & 0x8000) ? 0 : 1;
- 226   1      }
- 227          
- 228          // ----------------- WS2812 炫彩灯效 (亮度上限50%) -----------------
- 229          static unsigned char fx_hue = 0, fx_breath = 0;
- 230          
- 231          // HSV转RGB输出: hue 0~255 (彩虹6段), val 0~255 (呼吸明暗)
- 232          static void WS2812_HSV(unsigned char hue, unsigned char val)
- 233          {
- 234   1          unsigned char sec = hue / 43;
- 235   1          unsigned char t   = hue % 43;
- 236   1          unsigned int  x   = ((unsigned int)t * 256) / 43;  // 0~255 渐变
- 237   1          unsigned char r, g, b;
- 238   1      
- 239   1          switch (sec) {
- 240   2          case 0: r = 255;       g = x;         b = 0;   break; // 红->黄
- 241   2          case 1: r = 255 - x;   g = 255;       b = 0;   break; // 黄->绿
- 242   2          case 2: r = 0;         g = 255;       b = x;   break; // 绿->青
- 243   2          case 3: r = 0;         g = 255 - x;   b = 255; break; // 青->蓝
- 244   2          case 4: r = x;         g = 0;         b = 255; break; // 蓝->紫
- 245   2          default: r = 255;      g = 0;         b = 255 - x; break; // 紫->红
- 246   2          }
- 247   1          // val*50%亮度: 255*255/512 ≈ 127, 不会超全亮的一半
- 248   1          WS2812_SetRGB((unsigned char)(((unsigned int)r * val) >> 9),
- 249   1                        (unsigned char)(((unsigned int)g * val) >> 9),
- 250   1                        (unsigned char)(((unsigned int)b * val) >> 9));
- 251   1      }
- 252          
- 253          // 灯效: 主循环每100ms调用一次
- 254          // seeking=1: 搜台中, 快速彩虹旋转(固定50%亮度)
- 255          // seeking=0: 正常播放, 慢速彩虹循环 + 呼吸明暗
- 256          void WS2812_Effect(bit seeking)
- 257          {
- 258   1          unsigned char val;
- 259   1      
- 260   1          if (seeking) {
- 261   2              fx_hue += 40;                       // 快速转彩
- 262   2              val = 255;
- 263   2          } else {
- 264   2              fx_hue += 3;                        // 慢速转彩, 全周期约8.5s
- 265   2              fx_breath += 2;                     // 呼吸周期约6.4s
- 266   2              if (fx_breath < 128) val = fx_breath << 1;
- 267   2              else                 val = (255 - fx_breath) << 1;
- 268   2          }
- 269   1          WS2812_HSV(fx_hue, val);
- 270   1      }
-C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 11:12:28 PAGE 31  
+ 162   1          P_SW2 = 0x80;
+ 163   1          I2CCFG = 0xCE; // 20MHz 下保持约 66.6kHz 波特率
+ 164   1      
+ 165   1          RDA5807N_PowerOn();
+ 166   1          Delay(60);
+ 167   1          RDA5807_SetFreq(freq_10x);
+ 168   1          RDA5807_SetVolume(vol);
+ 169   1      }
+C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 19:31:14 PAGE 30  
 
 ASSEMBLY LISTING OF GENERATED OBJECT CODE
 
 
              ; FUNCTION Wait (BEGIN)
-                                           ; SOURCE LINE # 32
+                                           ; SOURCE LINE # 16
 0000         ?C0001:
 0000 90FE82            MOV     DPTR,#0FE82H
 0003 E0                MOVX    A,@DPTR
@@ -1936,7 +1833,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
              ; FUNCTION Wait (END)
 
              ; FUNCTION Start (BEGIN)
-                                           ; SOURCE LINE # 33
+                                           ; SOURCE LINE # 17
 0000 90FE81            MOV     DPTR,#0FE81H
 0003 7401              MOV     A,#01H
 0005 F0                MOVX    @DPTR,A
@@ -1945,7 +1842,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
              ; FUNCTION Start (END)
 
              ; FUNCTION _SendData (BEGIN)
-                                           ; SOURCE LINE # 34
+                                           ; SOURCE LINE # 18
 0000 7800        R     MOV     R0,#LOW dat
 0002 EF                MOV     A,R7
 0003 F2                MOVX    @R0,A
@@ -1963,7 +1860,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
              ; FUNCTION _SendData (END)
 
              ; FUNCTION RecvACK (BEGIN)
-                                           ; SOURCE LINE # 35
+                                           ; SOURCE LINE # 19
 0000 90FE81            MOV     DPTR,#0FE81H
 0003 7403              MOV     A,#03H
 0005 F0                MOVX    @DPTR,A
@@ -1972,10 +1869,10 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
              ; FUNCTION RecvACK (END)
 
              ; FUNCTION Stop (BEGIN)
-                                           ; SOURCE LINE # 36
+                                           ; SOURCE LINE # 20
 0000 90FE81            MOV     DPTR,#0FE81H
 0003 7406              MOV     A,#06H
-C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 11:12:28 PAGE 32  
+C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 19:31:14 PAGE 31  
 
 0005 F0                MOVX    @DPTR,A
 0006 120000      R     LCALL   Wait
@@ -1983,24 +1880,24 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
              ; FUNCTION Stop (END)
 
              ; FUNCTION RecvData (BEGIN)
-                                           ; SOURCE LINE # 39
-                                           ; SOURCE LINE # 40
+                                           ; SOURCE LINE # 23
+                                           ; SOURCE LINE # 24
 0000 90FE81            MOV     DPTR,#0FE81H
 0003 7404              MOV     A,#04H
 0005 F0                MOVX    @DPTR,A
-                                           ; SOURCE LINE # 41
+                                           ; SOURCE LINE # 25
 0006 120000      R     LCALL   Wait
-                                           ; SOURCE LINE # 42
+                                           ; SOURCE LINE # 26
 0009 90FE87            MOV     DPTR,#0FE87H
 000C E0                MOVX    A,@DPTR
 000D FF                MOV     R7,A
-                                           ; SOURCE LINE # 43
+                                           ; SOURCE LINE # 27
 000E 22                RET     
              ; FUNCTION RecvData (END)
 
              ; FUNCTION SendACK (BEGIN)
-                                           ; SOURCE LINE # 46
-                                           ; SOURCE LINE # 47
+                                           ; SOURCE LINE # 30
+                                           ; SOURCE LINE # 31
 0000 300004      R     JNB     nack,?C0009
 0003 7F01              MOV     R7,#01H
 0005 8002              SJMP    ?C0010
@@ -2010,62 +1907,46 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
 0009 90FE82            MOV     DPTR,#0FE82H
 000C EF                MOV     A,R7
 000D F0                MOVX    @DPTR,A
-                                           ; SOURCE LINE # 48
+                                           ; SOURCE LINE # 32
 000E 90FE81            MOV     DPTR,#0FE81H
 0011 7405              MOV     A,#05H
 0013 F0                MOVX    @DPTR,A
-                                           ; SOURCE LINE # 49
+                                           ; SOURCE LINE # 33
 0014 120000      R     LCALL   Wait
-                                           ; SOURCE LINE # 50
+                                           ; SOURCE LINE # 34
 0017 22                RET     
              ; FUNCTION SendACK (END)
 
-             ; FUNCTION Delay50us (BEGIN)
-                                           ; SOURCE LINE # 53
-0000 7800        R     MOV     R0,#LOW i
-0002 747D              MOV     A,#07DH
-0004 F2                MOVX    @R0,A
-0005         ?C0012:
-0005 7800        R     MOV     R0,#LOW i
-0007 E2                MOVX    A,@R0
-0008 14                DEC     A
-0009 FF                MOV     R7,A
-000A F2                MOVX    @R0,A
-000B EF                MOV     A,R7
-000C 70F7              JNZ     ?C0012
-000E 22                RET     
-             ; FUNCTION Delay50us (END)
-
              ; FUNCTION Delay1ms (BEGIN)
-                                           ; SOURCE LINE # 54
+                                           ; SOURCE LINE # 37
 0000 7800        R     MOV     R0,#LOW i
-C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 11:12:28 PAGE 33  
-
 0002 741A              MOV     A,#01AH
 0004 F2                MOVX    @R0,A
 0005 7800        R     MOV     R0,#LOW j
 0007 74F7              MOV     A,#0F7H
 0009 F2                MOVX    @R0,A
-000A         ?C0018:
+000A         ?C0015:
 000A 7800        R     MOV     R0,#LOW j
 000C E2                MOVX    A,@R0
 000D 14                DEC     A
 000E FF                MOV     R7,A
 000F F2                MOVX    @R0,A
 0010 EF                MOV     A,R7
-0011 70F7              JNZ     ?C0018
+0011 70F7              JNZ     ?C0015
 0013 7800        R     MOV     R0,#LOW i
 0015 E2                MOVX    A,@R0
 0016 14                DEC     A
+C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 19:31:14 PAGE 32  
+
 0017 FF                MOV     R7,A
 0018 F2                MOVX    @R0,A
 0019 EF                MOV     A,R7
-001A 70EE              JNZ     ?C0018
+001A 70EE              JNZ     ?C0015
 001C 22                RET     
              ; FUNCTION Delay1ms (END)
 
              ; FUNCTION _Delay (BEGIN)
-                                           ; SOURCE LINE # 55
+                                           ; SOURCE LINE # 38
 0000 7800        R     MOV     R0,#LOW n
 0002 EE                MOV     A,R6
 0003 F2                MOVX    @R0,A
@@ -2078,7 +1959,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
 000B 08                INC     R0
 000C E4                CLR     A
 000D F2                MOVX    @R0,A
-000E         ?C0021:
+000E         ?C0018:
 000E 7800        R     MOV     R0,#LOW n
 0010 E2                MOVX    A,@R0
 0011 FE                MOV     R6,A
@@ -2096,70 +1977,70 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
 001E 9F                SUBB    A,R7
 001F EC                MOV     A,R4
 0020 9E                SUBB    A,R6
-0021 5010              JNC     ?C0024
+0021 5010              JNC     ?C0021
 0023 120000      R     LCALL   Delay1ms
 0026 7800        R     MOV     R0,#LOW i+01H
 0028 E2                MOVX    A,@R0
 0029 2401              ADD     A,#01H
 002B F2                MOVX    @R0,A
 002C 18                DEC     R0
-C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 11:12:28 PAGE 34  
-
 002D E2                MOVX    A,@R0
 002E 3400              ADDC    A,#00H
 0030 F2                MOVX    @R0,A
-0031 80DB              SJMP    ?C0021
-0033         ?C0024:
+0031 80DB              SJMP    ?C0018
+0033         ?C0021:
 0033 22                RET     
              ; FUNCTION _Delay (END)
 
              ; FUNCTION _RDA5807N_SendRegData (BEGIN)
-                                           ; SOURCE LINE # 58
+                                           ; SOURCE LINE # 41
 0000 7800        R     MOV     R0,#LOW addrw
 0002 EF                MOV     A,R7
 0003 F2                MOVX    @R0,A
 0004 7800        R     MOV     R0,#LOW RegAddr
 0006 ED                MOV     A,R5
 0007 F2                MOVX    @R0,A
+C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 19:31:14 PAGE 33  
+
 0008 7800        R     MOV     R0,#LOW DATH
 000A EB                MOV     A,R3
 000B F2                MOVX    @R0,A
-                                           ; SOURCE LINE # 59
-                                           ; SOURCE LINE # 60
+                                           ; SOURCE LINE # 42
+                                           ; SOURCE LINE # 43
 000C 120000      R     LCALL   Start
 000F 7800        R     MOV     R0,#LOW addrw
 0011 E2                MOVX    A,@R0
 0012 FF                MOV     R7,A
 0013 120000      R     LCALL   _SendData
 0016 120000      R     LCALL   RecvACK
-                                           ; SOURCE LINE # 61
+                                           ; SOURCE LINE # 44
 0019 7800        R     MOV     R0,#LOW RegAddr
 001B E2                MOVX    A,@R0
 001C FF                MOV     R7,A
 001D 120000      R     LCALL   _SendData
 0020 120000      R     LCALL   RecvACK
-                                           ; SOURCE LINE # 62
+                                           ; SOURCE LINE # 45
 0023 7800        R     MOV     R0,#LOW DATH
 0025 E2                MOVX    A,@R0
 0026 FF                MOV     R7,A
 0027 120000      R     LCALL   _SendData
 002A 120000      R     LCALL   RecvACK
-                                           ; SOURCE LINE # 63
+                                           ; SOURCE LINE # 46
 002D 7800        R     MOV     R0,#LOW DATL
 002F E2                MOVX    A,@R0
 0030 FF                MOV     R7,A
 0031 120000      R     LCALL   _SendData
 0034 120000      R     LCALL   RecvACK
-                                           ; SOURCE LINE # 64
+                                           ; SOURCE LINE # 47
 0037 120000      R     LCALL   Stop
-                                           ; SOURCE LINE # 65
+                                           ; SOURCE LINE # 48
 003A 22                RET     
              ; FUNCTION _RDA5807N_SendRegData (END)
 
              ; FUNCTION RDA5807N_PowerOn (BEGIN)
-                                           ; SOURCE LINE # 67
-                                           ; SOURCE LINE # 68
-                                           ; SOURCE LINE # 69
+                                           ; SOURCE LINE # 50
+                                           ; SOURCE LINE # 51
+                                           ; SOURCE LINE # 52
 0000 7800        R     MOV     R0,#LOW ?_RDA5807N_SendRegData?BYTE+03H
 0002 7401              MOV     A,#01H
 0004 F2                MOVX    @R0,A
@@ -2167,13 +2048,11 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
 0007 7D02              MOV     R5,#02H
 0009 7F22              MOV     R7,#022H
 000B 120000      R     LCALL   _RDA5807N_SendRegData
-C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 11:12:28 PAGE 35  
-
-                                           ; SOURCE LINE # 70
+                                           ; SOURCE LINE # 53
 000E 7F46              MOV     R7,#046H
 0010 7E00              MOV     R6,#00H
 0012 120000      R     LCALL   _Delay
-                                           ; SOURCE LINE # 71
+                                           ; SOURCE LINE # 54
 0015 7800        R     MOV     R0,#LOW ?_RDA5807N_SendRegData?BYTE+03H
 0017 7410              MOV     A,#010H
 0019 F2                MOVX    @R0,A
@@ -2181,123 +2060,166 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
 001C 7D04              MOV     R5,#04H
 001E 7F22              MOV     R7,#022H
 0020 120000      R     LCALL   _RDA5807N_SendRegData
-                                           ; SOURCE LINE # 72
+                                           ; SOURCE LINE # 55
 0023 7F46              MOV     R7,#046H
 0025 7E00              MOV     R6,#00H
 0027 120000      R     LCALL   _Delay
-                                           ; SOURCE LINE # 73
-002A 7800        R     MOV     R0,#LOW current_volume
-002C E2                MOVX    A,@R0
-002D FF                MOV     R7,A
-002E EF                MOV     A,R7
-002F 4480              ORL     A,#080H
-0031 FF                MOV     R7,A
-0032 7800        R     MOV     R0,#LOW ?_RDA5807N_SendRegData?BYTE+03H
-0034 EF                MOV     A,R7
-0035 F2                MOVX    @R0,A
-0036 7B88              MOV     R3,#088H
-0038 7D05              MOV     R5,#05H
-003A 7F22              MOV     R7,#022H
-003C 120000      R     LCALL   _RDA5807N_SendRegData
-                                           ; SOURCE LINE # 74
-003F 22                RET     
+C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 19:31:14 PAGE 34  
+
+                                           ; SOURCE LINE # 56
+002A 22                RET     
              ; FUNCTION RDA5807N_PowerOn (END)
 
+             ; FUNCTION RDA5807_Standby (BEGIN)
+                                           ; SOURCE LINE # 59
+                                           ; SOURCE LINE # 60
+                                           ; SOURCE LINE # 61
+0000 7800        R     MOV     R0,#LOW ?_RDA5807N_SendRegData?BYTE+03H
+0002 E4                CLR     A
+0003 F2                MOVX    @R0,A
+0004 7B00              MOV     R3,#00H
+0006 7D02              MOV     R5,#02H
+0008 7F22              MOV     R7,#022H
+000A 120000      R     LCALL   _RDA5807N_SendRegData
+                                           ; SOURCE LINE # 62
+000D 22                RET     
+             ; FUNCTION RDA5807_Standby (END)
+
              ; FUNCTION _RDA5807_SetFreq (BEGIN)
-                                           ; SOURCE LINE # 77
+                                           ; SOURCE LINE # 66
 0000 7800        R     MOV     R0,#LOW freq_10x
 0002 EE                MOV     A,R6
 0003 F2                MOVX    @R0,A
 0004 08                INC     R0
 0005 EF                MOV     A,R7
 0006 F2                MOVX    @R0,A
-                                           ; SOURCE LINE # 78
-                                           ; SOURCE LINE # 79
+                                           ; SOURCE LINE # 67
+                                           ; SOURCE LINE # 71
 0007 7800        R     MOV     R0,#LOW freq_10x
 0009 E2                MOVX    A,@R0
 000A FE                MOV     R6,A
 000B 08                INC     R0
 000C E2                MOVX    A,@R0
 000D FF                MOV     R7,A
-000E EF                MOV     A,R7
-000F 7802              MOV     R0,#02H
-0011         ?C0071:
-0011 C3                CLR     C
-0012 33                RLC     A
-0013 CE                XCH     A,R6
-0014 33                RLC     A
-0015 CE                XCH     A,R6
-0016 D8F9              DJNZ    R0,?C0071
-0018 FF                MOV     R7,A
-0019 EF                MOV     A,R7
-001A 24D2              ADD     A,#0D2H
-C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 11:12:28 PAGE 36  
+000E C3                CLR     C
+000F EF                MOV     A,R7
+0010 94F8              SUBB    A,#0F8H
+0012 EE                MOV     A,R6
+0013 9402              SUBB    A,#02H
+0015 5009              JNC     ?C0025
+0017 7800        R     MOV     R0,#LOW freq_10x
+0019 7402              MOV     A,#02H
+001B F2                MOVX    @R0,A
+001C 08                INC     R0
+001D 74F8              MOV     A,#0F8H
+001F F2                MOVX    @R0,A
+0020         ?C0025:
+                                           ; SOURCE LINE # 72
+0020 7800        R     MOV     R0,#LOW freq_10x
+0022 E2                MOVX    A,@R0
+0023 FE                MOV     R6,A
+0024 08                INC     R0
+0025 E2                MOVX    A,@R0
+0026 FF                MOV     R7,A
+0027 D3                SETB    C
+0028 EF                MOV     A,R7
+0029 9438              SUBB    A,#038H
+002B EE                MOV     A,R6
+002C 9404              SUBB    A,#04H
+002E 4009              JC      ?C0026
+0030 7800        R     MOV     R0,#LOW freq_10x
+C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 19:31:14 PAGE 35  
 
-001C FF                MOV     R7,A
-001D EE                MOV     A,R6
-001E 34DD              ADDC    A,#0DDH
-0020 FE                MOV     R6,A
-0021 7800        R     MOV     R0,#LOW tune
-0023 EE                MOV     A,R6
-0024 F2                MOVX    @R0,A
-0025 08                INC     R0
-0026 EF                MOV     A,R7
-0027 F2                MOVX    @R0,A
-                                           ; SOURCE LINE # 80
-0028 7800        R     MOV     R0,#LOW tune
-002A E2                MOVX    A,@R0
-002B FE                MOV     R6,A
-002C 08                INC     R0
-002D E2                MOVX    A,@R0
-002E FF                MOV     R7,A
-002F EE                MOV     A,R6
-0030 FF                MOV     R7,A
-0031 7E00              MOV     R6,#00H
-0033 EF                MOV     A,R7
-0034 4440              ORL     A,#040H
-0036 FF                MOV     R7,A
-0037 7800        R     MOV     R0,#LOW datH
-0039 EF                MOV     A,R7
-003A F2                MOVX    @R0,A
-                                           ; SOURCE LINE # 81
-003B 7800        R     MOV     R0,#LOW tune
-003D E2                MOVX    A,@R0
-003E FE                MOV     R6,A
-003F 08                INC     R0
-0040 E2                MOVX    A,@R0
-0041 FF                MOV     R7,A
-0042 EF                MOV     A,R7
-0043 54FF              ANL     A,#0FFH
-0045 FF                MOV     R7,A
-0046 7800        R     MOV     R0,#LOW datL
-0048 EF                MOV     A,R7
-0049 F2                MOVX    @R0,A
-                                           ; SOURCE LINE # 82
-004A 7800        R     MOV     R0,#LOW datH
-004C E2                MOVX    A,@R0
-004D FB                MOV     R3,A
-004E 7800        R     MOV     R0,#LOW datL
-0050 E2                MOVX    A,@R0
-0051 FF                MOV     R7,A
-0052 7800        R     MOV     R0,#LOW ?_RDA5807N_SendRegData?BYTE+03H
-0054 EF                MOV     A,R7
-0055 F2                MOVX    @R0,A
-0056 7D03              MOV     R5,#03H
-0058 7F22              MOV     R7,#022H
-005A 120000      R     LCALL   _RDA5807N_SendRegData
-                                           ; SOURCE LINE # 83
-005D 22                RET     
+0032 7404              MOV     A,#04H
+0034 F2                MOVX    @R0,A
+0035 08                INC     R0
+0036 7438              MOV     A,#038H
+0038 F2                MOVX    @R0,A
+0039         ?C0026:
+                                           ; SOURCE LINE # 73
+0039 7800        R     MOV     R0,#LOW freq_10x
+003B E2                MOVX    A,@R0
+003C FE                MOV     R6,A
+003D 08                INC     R0
+003E E2                MOVX    A,@R0
+003F FF                MOV     R7,A
+0040 EF                MOV     A,R7
+0041 2408              ADD     A,#08H
+0043 FF                MOV     R7,A
+0044 EE                MOV     A,R6
+0045 34FD              ADDC    A,#0FDH
+0047 FE                MOV     R6,A
+0048 7800        R     MOV     R0,#LOW chan
+004A EE                MOV     A,R6
+004B F2                MOVX    @R0,A
+004C 08                INC     R0
+004D EF                MOV     A,R7
+004E F2                MOVX    @R0,A
+                                           ; SOURCE LINE # 74
+004F 7800        R     MOV     R0,#LOW chan
+0051 E2                MOVX    A,@R0
+0052 FE                MOV     R6,A
+0053 08                INC     R0
+0054 E2                MOVX    A,@R0
+0055 FF                MOV     R7,A
+0056 EE                MOV     A,R6
+0057 5403              ANL     A,#03H
+0059 FE                MOV     R6,A
+005A EF                MOV     A,R7
+005B 7806              MOV     R0,#06H
+005D         ?C0040:
+005D C3                CLR     C
+005E 33                RLC     A
+005F CE                XCH     A,R6
+0060 33                RLC     A
+0061 CE                XCH     A,R6
+0062 D8F9              DJNZ    R0,?C0040
+0064 FF                MOV     R7,A
+0065 EF                MOV     A,R7
+0066 4418              ORL     A,#018H
+0068 FF                MOV     R7,A
+0069 7800        R     MOV     R0,#LOW reg
+006B EE                MOV     A,R6
+006C F2                MOVX    @R0,A
+006D 08                INC     R0
+006E EF                MOV     A,R7
+006F F2                MOVX    @R0,A
+                                           ; SOURCE LINE # 75
+0070 7800        R     MOV     R0,#LOW reg
+0072 E2                MOVX    A,@R0
+0073 FE                MOV     R6,A
+0074 08                INC     R0
+0075 E2                MOVX    A,@R0
+0076 FF                MOV     R7,A
+0077 EE                MOV     A,R6
+C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 19:31:14 PAGE 36  
+
+0078 FF                MOV     R7,A
+0079 7E00              MOV     R6,#00H
+007B AB07              MOV     R3,AR7
+007D 7800        R     MOV     R0,#LOW reg
+007F E2                MOVX    A,@R0
+0080 FE                MOV     R6,A
+0081 08                INC     R0
+0082 E2                MOVX    A,@R0
+0083 FF                MOV     R7,A
+0084 7800        R     MOV     R0,#LOW ?_RDA5807N_SendRegData?BYTE+03H
+0086 EF                MOV     A,R7
+0087 F2                MOVX    @R0,A
+0088 7D03              MOV     R5,#03H
+008A 7F22              MOV     R7,#022H
+008C 120000      R     LCALL   _RDA5807N_SendRegData
+                                           ; SOURCE LINE # 76
+008F 22                RET     
              ; FUNCTION _RDA5807_SetFreq (END)
 
              ; FUNCTION _RDA5807_SetVolume (BEGIN)
-                                           ; SOURCE LINE # 86
+                                           ; SOURCE LINE # 79
 0000 7800        R     MOV     R0,#LOW vol
 0002 EF                MOV     A,R7
 0003 F2                MOVX    @R0,A
-                                           ; SOURCE LINE # 87
-C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 11:12:28 PAGE 37  
-
-                                           ; SOURCE LINE # 88
+                                           ; SOURCE LINE # 80
+                                           ; SOURCE LINE # 81
 0004 7800        R     MOV     R0,#LOW vol
 0006 E2                MOVX    A,@R0
 0007 FF                MOV     R7,A
@@ -2313,7 +2235,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
 0017 740F              MOV     A,#0FH
 0019 F2                MOVX    @R0,A
 001A         ?C0028:
-                                           ; SOURCE LINE # 90
+                                           ; SOURCE LINE # 83
 001A 7800        R     MOV     R0,#LOW vol
 001C E2                MOVX    A,@R0
 001D FF                MOV     R7,A
@@ -2327,14 +2249,16 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
 0028 7D05              MOV     R5,#05H
 002A 7F22              MOV     R7,#022H
 002C 120000      R     LCALL   _RDA5807N_SendRegData
-                                           ; SOURCE LINE # 91
+                                           ; SOURCE LINE # 84
 002F 22                RET     
              ; FUNCTION _RDA5807_SetVolume (END)
 
              ; FUNCTION RDA5807N_SeekUp (BEGIN)
-                                           ; SOURCE LINE # 93
-                                           ; SOURCE LINE # 94
-                                           ; SOURCE LINE # 95
+                                           ; SOURCE LINE # 86
+                                           ; SOURCE LINE # 87
+C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 19:31:14 PAGE 37  
+
+                                           ; SOURCE LINE # 88
 0000 7800        R     MOV     R0,#LOW ?_RDA5807N_SendRegData?BYTE+03H
 0002 7401              MOV     A,#01H
 0004 F2                MOVX    @R0,A
@@ -2342,14 +2266,14 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
 0007 7D02              MOV     R5,#02H
 0009 7F22              MOV     R7,#022H
 000B 120000      R     LCALL   _RDA5807N_SendRegData
-                                           ; SOURCE LINE # 96
+                                           ; SOURCE LINE # 89
 000E 22                RET     
              ; FUNCTION RDA5807N_SeekUp (END)
 
              ; FUNCTION RDA5807N_SeekDown (BEGIN)
-                                           ; SOURCE LINE # 98
-                                           ; SOURCE LINE # 99
-                                           ; SOURCE LINE # 100
+                                           ; SOURCE LINE # 91
+                                           ; SOURCE LINE # 92
+                                           ; SOURCE LINE # 93
 0000 7800        R     MOV     R0,#LOW ?_RDA5807N_SendRegData?BYTE+03H
 0002 7401              MOV     A,#01H
 0004 F2                MOVX    @R0,A
@@ -2357,285 +2281,52 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
 0007 7D02              MOV     R5,#02H
 0009 7F22              MOV     R7,#022H
 000B 120000      R     LCALL   _RDA5807N_SendRegData
-                                           ; SOURCE LINE # 101
+                                           ; SOURCE LINE # 94
 000E 22                RET     
-C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 11:12:28 PAGE 38  
-
              ; FUNCTION RDA5807N_SeekDown (END)
 
-             ; FUNCTION _WS2812_SendByte (BEGIN)
-                                           ; SOURCE LINE # 104
-0000 7800        R     MOV     R0,#LOW dat
-0002 EF                MOV     A,R7
-0003 F2                MOVX    @R0,A
-                                           ; SOURCE LINE # 105
-                                           ; SOURCE LINE # 107
-0004 7800        R     MOV     R0,#LOW j
-0006 E4                CLR     A
-0007 F2                MOVX    @R0,A
-0008         ?C0032:
-0008 7800        R     MOV     R0,#LOW j
-000A E2                MOVX    A,@R0
-000B FF                MOV     R7,A
-000C 7E00              MOV     R6,#00H
-000E C3                CLR     C
-000F EF                MOV     A,R7
-0010 9408              SUBB    A,#08H
-0012 EE                MOV     A,R6
-0013 6480              XRL     A,#080H
-0015 9480              SUBB    A,#080H
-0017 5053              JNC     ?C0037
-                                           ; SOURCE LINE # 108
-                                           ; SOURCE LINE # 109
-0019 7800        R     MOV     R0,#LOW dat
-001B E2                MOVX    A,@R0
-001C FF                MOV     R7,A
-001D EF                MOV     A,R7
-001E 30E71F            JNB     ACC.7,?C0035
-                                           ; SOURCE LINE # 110
-                                           ; SOURCE LINE # 111
-0021 D291              SETB    WS2812_PIN
-                                           ; SOURCE LINE # 112
-0023 00                NOP     
-0024 00                NOP     
-0025 00                NOP     
-0026 00                NOP     
-0027 00                NOP     
-0028 00                NOP     
-0029 00                NOP     
-                                           ; SOURCE LINE # 113
-002A 00                NOP     
-002B 00                NOP     
-002C 00                NOP     
-002D 00                NOP     
-002E 00                NOP     
-002F 00                NOP     
-0030 00                NOP     
-                                           ; SOURCE LINE # 114
-0031 C291              CLR     WS2812_PIN
-                                           ; SOURCE LINE # 115
-0033 00                NOP     
-0034 00                NOP     
-0035 00                NOP     
-0036 00                NOP     
-0037 00                NOP     
-0038 00                NOP     
-                                           ; SOURCE LINE # 116
-0039 00                NOP     
-003A 00                NOP     
-C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 11:12:28 PAGE 39  
-
-003B 00                NOP     
-003C 00                NOP     
-003D 00                NOP     
-                                           ; SOURCE LINE # 117
-003E 8019              SJMP    ?C0036
-0040         ?C0035:
-                                           ; SOURCE LINE # 119
-                                           ; SOURCE LINE # 120
-0040 D291              SETB    WS2812_PIN
-                                           ; SOURCE LINE # 121
-0042 00                NOP     
-0043 00                NOP     
-0044 00                NOP     
-0045 00                NOP     
-0046 00                NOP     
-0047 00                NOP     
-                                           ; SOURCE LINE # 122
-0048 C291              CLR     WS2812_PIN
-                                           ; SOURCE LINE # 123
-004A 00                NOP     
-004B 00                NOP     
-004C 00                NOP     
-004D 00                NOP     
-004E 00                NOP     
-004F 00                NOP     
-0050 00                NOP     
-                                           ; SOURCE LINE # 124
-0051 00                NOP     
-0052 00                NOP     
-0053 00                NOP     
-0054 00                NOP     
-0055 00                NOP     
-0056 00                NOP     
-0057 00                NOP     
-0058 00                NOP     
-                                           ; SOURCE LINE # 125
-0059         ?C0036:
-                                           ; SOURCE LINE # 126
-0059 7800        R     MOV     R0,#LOW dat
-005B E2                MOVX    A,@R0
-005C FF                MOV     R7,A
-005D EF                MOV     A,R7
-005E 25E0              ADD     A,ACC
-0060 FF                MOV     R7,A
-0061 7800        R     MOV     R0,#LOW dat
-0063 EF                MOV     A,R7
-0064 F2                MOVX    @R0,A
-                                           ; SOURCE LINE # 127
-0065 7800        R     MOV     R0,#LOW j
-0067 E2                MOVX    A,@R0
-0068 04                INC     A
-0069 F2                MOVX    @R0,A
-006A 809C              SJMP    ?C0032
-                                           ; SOURCE LINE # 128
-006C         ?C0037:
-006C 22                RET     
-             ; FUNCTION _WS2812_SendByte (END)
-
-             ; FUNCTION _WS2812_SetRGB (BEGIN)
-                                           ; SOURCE LINE # 130
-0000 7800        R     MOV     R0,#LOW r
-0002 EF                MOV     A,R7
-C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 11:12:28 PAGE 40  
-
-0003 F2                MOVX    @R0,A
-0004 7800        R     MOV     R0,#LOW g
-0006 ED                MOV     A,R5
-0007 F2                MOVX    @R0,A
-0008 7800        R     MOV     R0,#LOW b
-000A EB                MOV     A,R3
-000B F2                MOVX    @R0,A
-                                           ; SOURCE LINE # 131
-                                           ; SOURCE LINE # 132
-000C C291              CLR     WS2812_PIN
-000E 120000      R     LCALL   Delay50us
-                                           ; SOURCE LINE # 133
-0011 7800        R     MOV     R0,#LOW g
-0013 E2                MOVX    A,@R0
-0014 FF                MOV     R7,A
-0015 120000      R     LCALL   _WS2812_SendByte
-0018 7800        R     MOV     R0,#LOW r
-001A E2                MOVX    A,@R0
-001B FF                MOV     R7,A
-001C 120000      R     LCALL   _WS2812_SendByte
-001F 7800        R     MOV     R0,#LOW b
-0021 E2                MOVX    A,@R0
-0022 FF                MOV     R7,A
-0023 120000      R     LCALL   _WS2812_SendByte
-                                           ; SOURCE LINE # 134
-0026 22                RET     
-             ; FUNCTION _WS2812_SetRGB (END)
-
-             ; FUNCTION Key_Scan (BEGIN)
-                                           ; SOURCE LINE # 137
-                                           ; SOURCE LINE # 138
-                                           ; SOURCE LINE # 140
-0000 209327            JB      KEY_VOL_UP,?C0039
-0003 7F05              MOV     R7,#05H
-0005 7E00              MOV     R6,#00H
-0007 120000      R     LCALL   _Delay
-000A 20931D            JB      KEY_VOL_UP,?C0039
-000D 7800        R     MOV     R0,#LOW current_volume
-000F E2                MOVX    A,@R0
-0010 FF                MOV     R7,A
-0011 7E00              MOV     R6,#00H
-0013 C3                CLR     C
-0014 EF                MOV     A,R7
-0015 940F              SUBB    A,#0FH
-0017 EE                MOV     A,R6
-0018 6480              XRL     A,#080H
-001A 9480              SUBB    A,#080H
-001C 500C              JNC     ?C0039
-001E 7800        R     MOV     R0,#LOW current_volume
-0020 E2                MOVX    A,@R0
-0021 04                INC     A
-0022 F2                MOVX    @R0,A
-0023 7800        R     MOV     R0,#LOW current_volume
-0025 E2                MOVX    A,@R0
-0026 FF                MOV     R7,A
-0027 120000      R     LCALL   _RDA5807_SetVolume
-002A         ?C0039:
-                                           ; SOURCE LINE # 141
-002A 209227            JB      KEY_VOL_DOWN,?C0042
-002D 7F05              MOV     R7,#05H
-002F 7E00              MOV     R6,#00H
-0031 120000      R     LCALL   _Delay
-C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 11:12:28 PAGE 41  
-
-0034 20921D            JB      KEY_VOL_DOWN,?C0042
-0037 7800        R     MOV     R0,#LOW current_volume
-0039 E2                MOVX    A,@R0
-003A FF                MOV     R7,A
-003B 7E00              MOV     R6,#00H
-003D D3                SETB    C
-003E EF                MOV     A,R7
-003F 9400              SUBB    A,#00H
-0041 EE                MOV     A,R6
-0042 6480              XRL     A,#080H
-0044 9480              SUBB    A,#080H
-0046 400C              JC      ?C0042
-0048 7800        R     MOV     R0,#LOW current_volume
-004A E2                MOVX    A,@R0
-004B 14                DEC     A
-004C F2                MOVX    @R0,A
-004D 7800        R     MOV     R0,#LOW current_volume
-004F E2                MOVX    A,@R0
-0050 FF                MOV     R7,A
-0051 120000      R     LCALL   _RDA5807_SetVolume
-0054         ?C0042:
-                                           ; SOURCE LINE # 143
-0054 20970D            JB      KEY_FREQ_UP,?C0045
-0057 7F05              MOV     R7,#05H
-0059 7E00              MOV     R6,#00H
-005B 120000      R     LCALL   _Delay
-005E 209703            JB      KEY_FREQ_UP,?C0045
-0061 120000      R     LCALL   RDA5807N_SeekUp
-0064         ?C0045:
-                                           ; SOURCE LINE # 144
-0064 20960D            JB      KEY_FREQ_DN,?C0049
-0067 7F05              MOV     R7,#05H
-0069 7E00              MOV     R6,#00H
-006B 120000      R     LCALL   _Delay
-006E 209603            JB      KEY_FREQ_DN,?C0049
-0071 120000      R     LCALL   RDA5807N_SeekDown
-                                           ; SOURCE LINE # 145
-0074         ?C0049:
-0074 22                RET     
-             ; FUNCTION Key_Scan (END)
-
              ; FUNCTION _RDA5807N_ReadRegData (BEGIN)
-                                           ; SOURCE LINE # 151
+                                           ; SOURCE LINE # 99
 0000 7800        R     MOV     R0,#LOW RegAddr
 0002 EF                MOV     A,R7
 0003 F2                MOVX    @R0,A
-                                           ; SOURCE LINE # 155
+                                           ; SOURCE LINE # 103
 0004 120000      R     LCALL   Start
-                                           ; SOURCE LINE # 156
+                                           ; SOURCE LINE # 104
 0007 7F22              MOV     R7,#022H
 0009 120000      R     LCALL   _SendData
 000C 120000      R     LCALL   RecvACK
-                                           ; SOURCE LINE # 157
+                                           ; SOURCE LINE # 105
 000F 7800        R     MOV     R0,#LOW RegAddr
 0011 E2                MOVX    A,@R0
 0012 FF                MOV     R7,A
 0013 120000      R     LCALL   _SendData
 0016 120000      R     LCALL   RecvACK
-                                           ; SOURCE LINE # 159
+                                           ; SOURCE LINE # 107
 0019 120000      R     LCALL   Start
-                                           ; SOURCE LINE # 160
+                                           ; SOURCE LINE # 108
 001C 7F23              MOV     R7,#023H
-C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 11:12:28 PAGE 42  
-
 001E 120000      R     LCALL   _SendData
 0021 120000      R     LCALL   RecvACK
-                                           ; SOURCE LINE # 162
+                                           ; SOURCE LINE # 110
 0024 120000      R     LCALL   RecvData
 0027 7800        R     MOV     R0,#LOW datH
 0029 EF                MOV     A,R7
 002A F2                MOVX    @R0,A
 002B C200        R     CLR     ?SendACK?BIT
 002D 120000      R     LCALL   SendACK
-                                           ; SOURCE LINE # 163
+                                           ; SOURCE LINE # 111
 0030 120000      R     LCALL   RecvData
 0033 7800        R     MOV     R0,#LOW datL
 0035 EF                MOV     A,R7
 0036 F2                MOVX    @R0,A
+C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 19:31:14 PAGE 38  
+
 0037 D200        R     SETB    ?SendACK?BIT
 0039 120000      R     LCALL   SendACK
-                                           ; SOURCE LINE # 164
+                                           ; SOURCE LINE # 112
 003C 120000      R     LCALL   Stop
-                                           ; SOURCE LINE # 166
+                                           ; SOURCE LINE # 114
 003F 7800        R     MOV     R0,#LOW datH
 0041 E2                MOVX    A,@R0
 0042 FF                MOV     R7,A
@@ -2659,31 +2350,29 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
 0059 08                INC     R0
 005A EF                MOV     A,R7
 005B F2                MOVX    @R0,A
-                                           ; SOURCE LINE # 167
+                                           ; SOURCE LINE # 115
 005C 7800        R     MOV     R0,#LOW result
 005E E2                MOVX    A,@R0
 005F FE                MOV     R6,A
 0060 08                INC     R0
 0061 E2                MOVX    A,@R0
 0062 FF                MOV     R7,A
-                                           ; SOURCE LINE # 168
+                                           ; SOURCE LINE # 116
 0063 22                RET     
              ; FUNCTION _RDA5807N_ReadRegData (END)
 
              ; FUNCTION RDA5807_GetFreq (BEGIN)
-                                           ; SOURCE LINE # 171
-                                           ; SOURCE LINE # 176
+                                           ; SOURCE LINE # 119
+                                           ; SOURCE LINE # 124
 0000 7F0A              MOV     R7,#0AH
 0002 120000      R     LCALL   _RDA5807N_ReadRegData
 0005 7800        R     MOV     R0,#LOW reg0A_val
 0007 EE                MOV     A,R6
 0008 F2                MOVX    @R0,A
 0009 08                INC     R0
-C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 11:12:28 PAGE 43  
-
 000A EF                MOV     A,R7
 000B F2                MOVX    @R0,A
-                                           ; SOURCE LINE # 177
+                                           ; SOURCE LINE # 125
 000C 7800        R     MOV     R0,#LOW reg0A_val
 000E E2                MOVX    A,@R0
 000F FE                MOV     R6,A
@@ -2695,11 +2384,13 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
 0016 FE                MOV     R6,A
 0017 7800        R     MOV     R0,#LOW channel
 0019 EE                MOV     A,R6
+C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 19:31:14 PAGE 39  
+
 001A F2                MOVX    @R0,A
 001B 08                INC     R0
 001C EF                MOV     A,R7
 001D F2                MOVX    @R0,A
-                                           ; SOURCE LINE # 181
+                                           ; SOURCE LINE # 129
 001E 7800        R     MOV     R0,#LOW channel
 0020 E2                MOVX    A,@R0
 0021 FE                MOV     R6,A
@@ -2707,10 +2398,10 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
 0023 E2                MOVX    A,@R0
 0024 FF                MOV     R7,A
 0025 EF                MOV     A,R7
-0026 246B              ADD     A,#06BH
+0026 24F8              ADD     A,#0F8H
 0028 FF                MOV     R7,A
 0029 EE                MOV     A,R6
-002A 3403              ADDC    A,#03H
+002A 3402              ADDC    A,#02H
 002C FE                MOV     R6,A
 002D 7800        R     MOV     R0,#LOW freq_10x
 002F EE                MOV     A,R6
@@ -2718,20 +2409,20 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
 0031 08                INC     R0
 0032 EF                MOV     A,R7
 0033 F2                MOVX    @R0,A
-                                           ; SOURCE LINE # 183
+                                           ; SOURCE LINE # 131
 0034 7800        R     MOV     R0,#LOW freq_10x
 0036 E2                MOVX    A,@R0
 0037 FE                MOV     R6,A
 0038 08                INC     R0
 0039 E2                MOVX    A,@R0
 003A FF                MOV     R7,A
-                                           ; SOURCE LINE # 184
+                                           ; SOURCE LINE # 132
 003B 22                RET     
              ; FUNCTION RDA5807_GetFreq (END)
 
              ; FUNCTION RDA5807_GetVolume (BEGIN)
-                                           ; SOURCE LINE # 187
-                                           ; SOURCE LINE # 191
+                                           ; SOURCE LINE # 135
+                                           ; SOURCE LINE # 139
 0000 7F05              MOV     R7,#05H
 0002 120000      R     LCALL   _RDA5807N_ReadRegData
 0005 7800        R     MOV     R0,#LOW reg05_val
@@ -2740,11 +2431,9 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
 0009 08                INC     R0
 000A EF                MOV     A,R7
 000B F2                MOVX    @R0,A
-                                           ; SOURCE LINE # 192
+                                           ; SOURCE LINE # 140
 000C 7800        R     MOV     R0,#LOW reg05_val
 000E E2                MOVX    A,@R0
-C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 11:12:28 PAGE 44  
-
 000F FE                MOV     R6,A
 0010 08                INC     R0
 0011 E2                MOVX    A,@R0
@@ -2755,417 +2444,105 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
 0017 7800        R     MOV     R0,#LOW vol
 0019 EF                MOV     A,R7
 001A F2                MOVX    @R0,A
-                                           ; SOURCE LINE # 194
+                                           ; SOURCE LINE # 142
 001B 7800        R     MOV     R0,#LOW vol
 001D E2                MOVX    A,@R0
 001E FF                MOV     R7,A
-                                           ; SOURCE LINE # 195
+C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 19:31:14 PAGE 40  
+
+                                           ; SOURCE LINE # 143
 001F 22                RET     
              ; FUNCTION RDA5807_GetVolume (END)
 
-             ; FUNCTION rda5807_init (BEGIN)
-                                           ; SOURCE LINE # 200
-                                           ; SOURCE LINE # 201
-                                           ; SOURCE LINE # 202
-0000 759200            MOV     P1M0,#00H
-0003 759100            MOV     P1M1,#00H
-                                           ; SOURCE LINE # 203
-0006 75B200            MOV     P3M0,#00H
-0009 75B100            MOV     P3M1,#00H
-                                           ; SOURCE LINE # 204
-000C 75CA00            MOV     P5M0,#00H
-000F 75C900            MOV     P5M1,#00H
-                                           ; SOURCE LINE # 206
-0012 75BA80            MOV     P_SW2,#080H
-                                           ; SOURCE LINE # 207
-0015 90FE80            MOV     DPTR,#0FE80H
-0018 74CE              MOV     A,#0CEH
-001A F0                MOVX    @DPTR,A
-                                           ; SOURCE LINE # 209
-001B 120000      R     LCALL   RDA5807N_PowerOn
-                                           ; SOURCE LINE # 210
-001E 7F3C              MOV     R7,#03CH
-0020 7E00              MOV     R6,#00H
-0022 120000      R     LCALL   _Delay
-                                           ; SOURCE LINE # 211
-0025 120000      R     LCALL   RDA5807N_SeekUp
-                                           ; SOURCE LINE # 213
-0028 7B00              MOV     R3,#00H
-002A 7D00              MOV     R5,#00H
-002C 7F00              MOV     R7,#00H
-002E 120000      R     LCALL   _WS2812_SetRGB
-                                           ; SOURCE LINE # 216
-0031 22                RET     
-             ; FUNCTION rda5807_init (END)
-
              ; FUNCTION RDA5807_GetRSSI (BEGIN)
-                                           ; SOURCE LINE # 219
-                                           ; SOURCE LINE # 220
+                                           ; SOURCE LINE # 146
+                                           ; SOURCE LINE # 147
 0000 7F0B              MOV     R7,#0BH
 0002 120000      R     LCALL   _RDA5807N_ReadRegData
 0005 EE                MOV     A,R6
 0006 C3                CLR     C
 0007 13                RRC     A
 0008 FF                MOV     R7,A
-C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 11:12:28 PAGE 45  
-
 0009 7E00              MOV     R6,#00H
-                                           ; SOURCE LINE # 221
+                                           ; SOURCE LINE # 148
 000B 22                RET     
              ; FUNCTION RDA5807_GetRSSI (END)
 
              ; FUNCTION RDA5807_SeekBusy (BEGIN)
-                                           ; SOURCE LINE # 224
-                                           ; SOURCE LINE # 225
+                                           ; SOURCE LINE # 151
+                                           ; SOURCE LINE # 152
 0000 7F0A              MOV     R7,#0AH
 0002 120000      R     LCALL   _RDA5807N_ReadRegData
 0005 EE                MOV     A,R6
-0006 30E703            JNB     ACC.7,?C0055
+0006 30E703            JNB     ACC.7,?C0036
 0009 C3                CLR     C
-000A 8001              SJMP    ?C0056
-000C         ?C0055:
+000A 8001              SJMP    ?C0037
+000C         ?C0036:
 000C D3                SETB    C
-000D         ?C0056:
-                                           ; SOURCE LINE # 226
+000D         ?C0037:
+                                           ; SOURCE LINE # 153
 000D 22                RET     
              ; FUNCTION RDA5807_SeekBusy (END)
 
-             ; FUNCTION _WS2812_HSV (BEGIN)
-                                           ; SOURCE LINE # 232
-0000 7800        R     MOV     R0,#LOW hue
-0002 EF                MOV     A,R7
+             ; FUNCTION _rda5807_init (BEGIN)
+                                           ; SOURCE LINE # 156
+0000 7800        R     MOV     R0,#LOW freq_10x
+0002 EE                MOV     A,R6
 0003 F2                MOVX    @R0,A
-0004 7800        R     MOV     R0,#LOW val
-0006 ED                MOV     A,R5
-0007 F2                MOVX    @R0,A
-                                           ; SOURCE LINE # 233
-                                           ; SOURCE LINE # 234
-0008 7800        R     MOV     R0,#LOW hue
-000A E2                MOVX    A,@R0
-000B FF                MOV     R7,A
-000C EF                MOV     A,R7
-000D 75F02B            MOV     B,#02BH
-0010 84                DIV     AB
-0011 FF                MOV     R7,A
-0012 7800        R     MOV     R0,#LOW sec
-0014 EF                MOV     A,R7
-0015 F2                MOVX    @R0,A
-                                           ; SOURCE LINE # 235
-0016 7800        R     MOV     R0,#LOW hue
-0018 E2                MOVX    A,@R0
-0019 FF                MOV     R7,A
-001A EF                MOV     A,R7
-001B 75F02B            MOV     B,#02BH
-001E 84                DIV     AB
-001F AFF0              MOV     R7,B
-0021 7800        R     MOV     R0,#LOW t
-0023 EF                MOV     A,R7
-0024 F2                MOVX    @R0,A
-                                           ; SOURCE LINE # 236
-0025 7800        R     MOV     R0,#LOW t
-0027 E2                MOVX    A,@R0
-0028 FF                MOV     R7,A
-0029 7E00              MOV     R6,#00H
-002B EF                MOV     A,R7
-002C 7F00              MOV     R7,#00H
-002E FE                MOV     R6,A
-002F 7C00              MOV     R4,#00H
-0031 7D2B              MOV     R5,#02BH
-C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 11:12:28 PAGE 46  
+0004 08                INC     R0
+0005 EF                MOV     A,R7
+0006 F2                MOVX    @R0,A
+0007 7800        R     MOV     R0,#LOW vol
+0009 ED                MOV     A,R5
+000A F2                MOVX    @R0,A
+                                           ; SOURCE LINE # 157
+                                           ; SOURCE LINE # 158
+000B 759200            MOV     P1M0,#00H
+000E 759100            MOV     P1M1,#00H
+                                           ; SOURCE LINE # 159
+0011 75B200            MOV     P3M0,#00H
+0014 75B100            MOV     P3M1,#00H
+                                           ; SOURCE LINE # 160
+0017 75CA00            MOV     P5M0,#00H
+001A 75C900            MOV     P5M1,#00H
+                                           ; SOURCE LINE # 162
+001D 75BA80            MOV     P_SW2,#080H
+                                           ; SOURCE LINE # 163
+0020 90FE80            MOV     DPTR,#0FE80H
+0023 74CE              MOV     A,#0CEH
+0025 F0                MOVX    @DPTR,A
+                                           ; SOURCE LINE # 165
+C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 19:31:14 PAGE 41  
 
-0033 120000      E     LCALL   ?C?UIDIV
-0036 7800        R     MOV     R0,#LOW x
-0038 EE                MOV     A,R6
-0039 F2                MOVX    @R0,A
-003A 08                INC     R0
-003B EF                MOV     A,R7
-003C F2                MOVX    @R0,A
-                                           ; SOURCE LINE # 239
-003D 7800        R     MOV     R0,#LOW sec
-003F E2                MOVX    A,@R0
-0040 FF                MOV     R7,A
-0041 EF                MOV     A,R7
-0042 120000      E     LCALL   ?C?CCASE
-0045 0000        R     DW      ?C0059
-0047 00                DB      00H
-0048 0000        R     DW      ?C0060
-004A 01                DB      01H
-004B 0000        R     DW      ?C0061
-004D 02                DB      02H
-004E 0000        R     DW      ?C0062
-0050 03                DB      03H
-0051 0000        R     DW      ?C0063
-0053 04                DB      04H
-0054 0000              DW      00H
-0056 0000        R     DW      ?C0064
-                                           ; SOURCE LINE # 240
-0058         ?C0059:
-0058 7800        R     MOV     R0,#LOW r
-005A 74FF              MOV     A,#0FFH
-005C F2                MOVX    @R0,A
-005D 7800        R     MOV     R0,#LOW x
-005F E2                MOVX    A,@R0
-0060 FE                MOV     R6,A
-0061 08                INC     R0
-0062 E2                MOVX    A,@R0
-0063 FF                MOV     R7,A
-0064 7800        R     MOV     R0,#LOW g
-0066 EF                MOV     A,R7
-0067 F2                MOVX    @R0,A
-0068 7800        R     MOV     R0,#LOW b
-006A E4                CLR     A
-006B F2                MOVX    @R0,A
-006C 807B              SJMP    ?C0058
-                                           ; SOURCE LINE # 241
-006E         ?C0060:
-006E 7800        R     MOV     R0,#LOW x
-0070 E2                MOVX    A,@R0
-0071 FE                MOV     R6,A
-0072 08                INC     R0
-0073 E2                MOVX    A,@R0
-0074 FF                MOV     R7,A
-0075 C3                CLR     C
-0076 74FF              MOV     A,#0FFH
-0078 9F                SUBB    A,R7
-0079 FF                MOV     R7,A
-007A 7800        R     MOV     R0,#LOW r
-007C EF                MOV     A,R7
-007D F2                MOVX    @R0,A
-007E 7800        R     MOV     R0,#LOW g
-0080 74FF              MOV     A,#0FFH
-0082 F2                MOVX    @R0,A
-0083 7800        R     MOV     R0,#LOW b
-C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 11:12:28 PAGE 47  
+0026 120000      R     LCALL   RDA5807N_PowerOn
+                                           ; SOURCE LINE # 166
+0029 7F3C              MOV     R7,#03CH
+002B 7E00              MOV     R6,#00H
+002D 120000      R     LCALL   _Delay
+                                           ; SOURCE LINE # 167
+0030 7800        R     MOV     R0,#LOW freq_10x
+0032 E2                MOVX    A,@R0
+0033 FE                MOV     R6,A
+0034 08                INC     R0
+0035 E2                MOVX    A,@R0
+0036 FF                MOV     R7,A
+0037 120000      R     LCALL   _RDA5807_SetFreq
+                                           ; SOURCE LINE # 168
+003A 7800        R     MOV     R0,#LOW vol
+003C E2                MOVX    A,@R0
+003D FF                MOV     R7,A
+003E 120000      R     LCALL   _RDA5807_SetVolume
+                                           ; SOURCE LINE # 169
+0041 22                RET     
+             ; FUNCTION _rda5807_init (END)
 
-0085 E4                CLR     A
-0086 F2                MOVX    @R0,A
-0087 8060              SJMP    ?C0058
-                                           ; SOURCE LINE # 242
-0089         ?C0061:
-0089 7800        R     MOV     R0,#LOW r
-008B E4                CLR     A
-008C F2                MOVX    @R0,A
-008D 7800        R     MOV     R0,#LOW g
-008F 74FF              MOV     A,#0FFH
-0091 F2                MOVX    @R0,A
-0092 7800        R     MOV     R0,#LOW x
-0094 E2                MOVX    A,@R0
-0095 FE                MOV     R6,A
-0096 08                INC     R0
-0097 E2                MOVX    A,@R0
-0098 FF                MOV     R7,A
-0099 7800        R     MOV     R0,#LOW b
-009B EF                MOV     A,R7
-009C F2                MOVX    @R0,A
-009D 804A              SJMP    ?C0058
-                                           ; SOURCE LINE # 243
-009F         ?C0062:
-009F 7800        R     MOV     R0,#LOW r
-00A1 E4                CLR     A
-00A2 F2                MOVX    @R0,A
-00A3 7800        R     MOV     R0,#LOW x
-00A5 E2                MOVX    A,@R0
-00A6 FE                MOV     R6,A
-00A7 08                INC     R0
-00A8 E2                MOVX    A,@R0
-00A9 FF                MOV     R7,A
-00AA C3                CLR     C
-00AB 74FF              MOV     A,#0FFH
-00AD 9F                SUBB    A,R7
-00AE FF                MOV     R7,A
-00AF 7800        R     MOV     R0,#LOW g
-00B1 EF                MOV     A,R7
-00B2 F2                MOVX    @R0,A
-00B3 7800        R     MOV     R0,#LOW b
-00B5 74FF              MOV     A,#0FFH
-00B7 F2                MOVX    @R0,A
-00B8 802F              SJMP    ?C0058
-                                           ; SOURCE LINE # 244
-00BA         ?C0063:
-00BA 7800        R     MOV     R0,#LOW x
-00BC E2                MOVX    A,@R0
-00BD FE                MOV     R6,A
-00BE 08                INC     R0
-00BF E2                MOVX    A,@R0
-00C0 FF                MOV     R7,A
-00C1 7800        R     MOV     R0,#LOW r
-00C3 EF                MOV     A,R7
-00C4 F2                MOVX    @R0,A
-00C5 7800        R     MOV     R0,#LOW g
-00C7 E4                CLR     A
-00C8 F2                MOVX    @R0,A
-00C9 7800        R     MOV     R0,#LOW b
-00CB 74FF              MOV     A,#0FFH
-00CD F2                MOVX    @R0,A
-00CE 8019              SJMP    ?C0058
-                                           ; SOURCE LINE # 245
-C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 11:12:28 PAGE 48  
-
-00D0         ?C0064:
-00D0 7800        R     MOV     R0,#LOW r
-00D2 74FF              MOV     A,#0FFH
-00D4 F2                MOVX    @R0,A
-00D5 7800        R     MOV     R0,#LOW g
-00D7 E4                CLR     A
-00D8 F2                MOVX    @R0,A
-00D9 7800        R     MOV     R0,#LOW x
-00DB E2                MOVX    A,@R0
-00DC FE                MOV     R6,A
-00DD 08                INC     R0
-00DE E2                MOVX    A,@R0
-00DF FF                MOV     R7,A
-00E0 C3                CLR     C
-00E1 74FF              MOV     A,#0FFH
-00E3 9F                SUBB    A,R7
-00E4 FF                MOV     R7,A
-00E5 7800        R     MOV     R0,#LOW b
-00E7 EF                MOV     A,R7
-00E8 F2                MOVX    @R0,A
-                                           ; SOURCE LINE # 246
-00E9         ?C0058:
-                                           ; SOURCE LINE # 250
-00E9 7800        R     MOV     R0,#LOW r
-00EB E2                MOVX    A,@R0
-00EC FF                MOV     R7,A
-00ED 7E00              MOV     R6,#00H
-00EF 7800        R     MOV     R0,#LOW val
-00F1 E2                MOVX    A,@R0
-00F2 FD                MOV     R5,A
-00F3 7C00              MOV     R4,#00H
-00F5 120000      E     LCALL   ?C?IMUL
-00F8 EE                MOV     A,R6
-00F9 C3                CLR     C
-00FA 13                RRC     A
-00FB FF                MOV     R7,A
-00FC 7E00              MOV     R6,#00H
-00FE AA07              MOV     R2,AR7
-0100 7800        R     MOV     R0,#LOW g
-0102 E2                MOVX    A,@R0
-0103 FF                MOV     R7,A
-0104 7E00              MOV     R6,#00H
-0106 7800        R     MOV     R0,#LOW val
-0108 E2                MOVX    A,@R0
-0109 FD                MOV     R5,A
-010A 7C00              MOV     R4,#00H
-010C 120000      E     LCALL   ?C?IMUL
-010F EE                MOV     A,R6
-0110 C3                CLR     C
-0111 13                RRC     A
-0112 FF                MOV     R7,A
-0113 7E00              MOV     R6,#00H
-0115 A907              MOV     R1,AR7
-0117 7800        R     MOV     R0,#LOW b
-0119 E2                MOVX    A,@R0
-011A FF                MOV     R7,A
-011B 7E00              MOV     R6,#00H
-011D 7800        R     MOV     R0,#LOW val
-011F E2                MOVX    A,@R0
-0120 FD                MOV     R5,A
-0121 7C00              MOV     R4,#00H
-0123 120000      E     LCALL   ?C?IMUL
-C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 11:12:28 PAGE 49  
-
-0126 EE                MOV     A,R6
-0127 C3                CLR     C
-0128 13                RRC     A
-0129 FF                MOV     R7,A
-012A 7E00              MOV     R6,#00H
-012C AB07              MOV     R3,AR7
-012E AD01              MOV     R5,AR1
-0130 AF02              MOV     R7,AR2
-0132 120000      R     LCALL   _WS2812_SetRGB
-                                           ; SOURCE LINE # 251
-0135 22                RET     
-             ; FUNCTION _WS2812_HSV (END)
-
-             ; FUNCTION WS2812_Effect (BEGIN)
-                                           ; SOURCE LINE # 256
-                                           ; SOURCE LINE # 257
-                                           ; SOURCE LINE # 260
-0000 30000D      R     JNB     seeking,?C0066
-                                           ; SOURCE LINE # 261
-0003 7800        R     MOV     R0,#LOW fx_hue
-0005 E2                MOVX    A,@R0
-0006 2428              ADD     A,#028H
-0008 F2                MOVX    @R0,A
-                                           ; SOURCE LINE # 262
-0009 7800        R     MOV     R0,#LOW val
-000B 74FF              MOV     A,#0FFH
-000D F2                MOVX    @R0,A
-                                           ; SOURCE LINE # 263
-000E 803C              SJMP    ?C0067
-0010         ?C0066:
-                                           ; SOURCE LINE # 264
-0010 7800        R     MOV     R0,#LOW fx_hue
-0012 E2                MOVX    A,@R0
-0013 2403              ADD     A,#03H
-0015 F2                MOVX    @R0,A
-                                           ; SOURCE LINE # 265
-0016 7800        R     MOV     R0,#LOW fx_breath
-0018 E2                MOVX    A,@R0
-0019 2402              ADD     A,#02H
-001B F2                MOVX    @R0,A
-                                           ; SOURCE LINE # 266
-001C 7800        R     MOV     R0,#LOW fx_breath
-001E E2                MOVX    A,@R0
-001F FF                MOV     R7,A
-0020 7E00              MOV     R6,#00H
-0022 C3                CLR     C
-0023 EF                MOV     A,R7
-0024 9480              SUBB    A,#080H
-0026 EE                MOV     A,R6
-0027 6480              XRL     A,#080H
-0029 9480              SUBB    A,#080H
-002B 500E              JNC     ?C0068
-002D 7800        R     MOV     R0,#LOW fx_breath
-002F E2                MOVX    A,@R0
-0030 FF                MOV     R7,A
-0031 EF                MOV     A,R7
-0032 25E0              ADD     A,ACC
-0034 FF                MOV     R7,A
-0035 7800        R     MOV     R0,#LOW val
-0037 EF                MOV     A,R7
-0038 F2                MOVX    @R0,A
-0039 8011              SJMP    ?C0067
-C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 11:12:28 PAGE 50  
-
-003B         ?C0068:
-                                           ; SOURCE LINE # 267
-003B 7800        R     MOV     R0,#LOW fx_breath
-003D E2                MOVX    A,@R0
-003E FF                MOV     R7,A
-003F C3                CLR     C
-0040 74FF              MOV     A,#0FFH
-0042 9F                SUBB    A,R7
-0043 FF                MOV     R7,A
-0044 EF                MOV     A,R7
-0045 25E0              ADD     A,ACC
-0047 FF                MOV     R7,A
-0048 7800        R     MOV     R0,#LOW val
-004A EF                MOV     A,R7
-004B F2                MOVX    @R0,A
-                                           ; SOURCE LINE # 268
-004C         ?C0067:
-                                           ; SOURCE LINE # 269
-004C 7800        R     MOV     R0,#LOW fx_hue
-004E E2                MOVX    A,@R0
-004F FF                MOV     R7,A
-0050 7800        R     MOV     R0,#LOW val
-0052 E2                MOVX    A,@R0
-0053 FD                MOV     R5,A
-0054 120000      R     LCALL   _WS2812_HSV
-                                           ; SOURCE LINE # 270
-0057 22                RET     
-             ; FUNCTION WS2812_Effect (END)
-
-C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 11:12:28 PAGE 51  
+C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 19:31:14 PAGE 42  
 
 NAME                                    CLASS   MSPACE  TYPE    OFFSET  SIZE
 ====                                    =====   ======  ====    ======  ====
 
 
 P1M0 . . . . . . . . . . . . . . . . .  SFR      DATA   U_CHAR   0092H  1
-KEY_FREQ_UP. . . . . . . . . . . . . .  ABSBIT   -----  BIT      0097H  1
 P1M1 . . . . . . . . . . . . . . . . .  SFR      DATA   U_CHAR   0091H  1
 P0 . . . . . . . . . . . . . . . . . .  SFR      DATA   U_CHAR   0080H  1
 P3M0 . . . . . . . . . . . . . . . . .  SFR      DATA   U_CHAR   00B2H  1
@@ -3173,7 +2550,6 @@ P1 . . . . . . . . . . . . . . . . . .  SFR      DATA   U_CHAR   0090H  1
 P3M1 . . . . . . . . . . . . . . . . .  SFR      DATA   U_CHAR   00B1H  1
 P2 . . . . . . . . . . . . . . . . . .  SFR      DATA   U_CHAR   00A0H  1
 RDA5807N_SeekDown. . . . . . . . . . .  PUBLIC   CODE   PROC     0000H  -----
-fx_hue . . . . . . . . . . . . . . . .  STATIC   PDATA  U_CHAR   0000H  1
 P5M0 . . . . . . . . . . . . . . . . .  SFR      DATA   U_CHAR   00CAH  1
 P3 . . . . . . . . . . . . . . . . . .  SFR      DATA   U_CHAR   00B0H  1
 P5M1 . . . . . . . . . . . . . . . . .  SFR      DATA   U_CHAR   00C9H  1
@@ -3181,7 +2557,6 @@ P4 . . . . . . . . . . . . . . . . . .  SFR      DATA   U_CHAR   00C0H  1
 Delay1ms . . . . . . . . . . . . . . .  PUBLIC   CODE   PROC     0000H  -----
   i. . . . . . . . . . . . . . . . . .  AUTO     PDATA  U_CHAR   0000H  1
   j. . . . . . . . . . . . . . . . . .  AUTO     PDATA  U_CHAR   0001H  1
-current_volume . . . . . . . . . . . .  PUBLIC   PDATA  U_CHAR   0001H  1
 P5 . . . . . . . . . . . . . . . . . .  SFR      DATA   U_CHAR   00C8H  1
 _RDA5807N_SendRegData. . . . . . . . .  PUBLIC   CODE   PROC     0000H  -----
   addrw. . . . . . . . . . . . . . . .  AUTO     PDATA  U_CHAR   0000H  1
@@ -3196,16 +2571,13 @@ P_SW2. . . . . . . . . . . . . . . . .  SFR      DATA   U_CHAR   00BAH  1
 IE . . . . . . . . . . . . . . . . . .  SFR      DATA   U_CHAR   00A8H  1
 RecvData . . . . . . . . . . . . . . .  PUBLIC   CODE   PROC     0000H  -----
 Start. . . . . . . . . . . . . . . . .  PUBLIC   CODE   PROC     0000H  -----
-Key_Scan . . . . . . . . . . . . . . .  PUBLIC   CODE   PROC     0000H  -----
 Wait . . . . . . . . . . . . . . . . .  PUBLIC   CODE   PROC     0000H  -----
-current_freq . . . . . . . . . . . . .  PUBLIC   PDATA  U_INT    0002H  2
 IP . . . . . . . . . . . . . . . . . .  SFR      DATA   U_CHAR   00B8H  1
-rda5807_init . . . . . . . . . . . . .  PUBLIC   CODE   PROC     0000H  -----
+_rda5807_init. . . . . . . . . . . . .  PUBLIC   CODE   PROC     0000H  -----
+  freq_10x . . . . . . . . . . . . . .  AUTO     PDATA  U_INT    0000H  2
+  vol. . . . . . . . . . . . . . . . .  AUTO     PDATA  U_CHAR   0002H  1
 Stop . . . . . . . . . . . . . . . . .  PUBLIC   CODE   PROC     0000H  -----
 uint16 . . . . . . . . . . . . . . . .  TYPEDEF  -----  U_INT    -----  2
-WS2812_Effect. . . . . . . . . . . . .  PUBLIC   CODE   PROC     0000H  -----
-  seeking. . . . . . . . . . . . . . .  AUTO     DATA   BIT      0000H  1
-  val. . . . . . . . . . . . . . . . .  AUTO     PDATA  U_CHAR   0000H  1
 RDA5807N_PowerOn . . . . . . . . . . .  PUBLIC   CODE   PROC     0000H  -----
 RDA5807_GetVolume. . . . . . . . . . .  PUBLIC   CODE   PROC     0000H  -----
   reg05_val. . . . . . . . . . . . . .  AUTO     PDATA  U_INT    0000H  2
@@ -3215,45 +2587,25 @@ SCON . . . . . . . . . . . . . . . . .  SFR      DATA   U_CHAR   0098H  1
 TCON . . . . . . . . . . . . . . . . .  SFR      DATA   U_CHAR   0088H  1
 _RDA5807_SetVolume . . . . . . . . . .  PUBLIC   CODE   PROC     0000H  -----
   vol. . . . . . . . . . . . . . . . .  AUTO     PDATA  U_CHAR   0000H  1
-fx_breath. . . . . . . . . . . . . . .  STATIC   PDATA  U_CHAR   0004H  1
 RDA5807_SeekBusy . . . . . . . . . . .  PUBLIC   CODE   PROC     0000H  -----
 RDA5807_GetFreq. . . . . . . . . . . .  PUBLIC   CODE   PROC     0000H  -----
   reg0A_val. . . . . . . . . . . . . .  AUTO     PDATA  U_INT    0000H  2
   channel. . . . . . . . . . . . . . .  AUTO     PDATA  U_INT    0002H  2
   freq_10x . . . . . . . . . . . . . .  AUTO     PDATA  U_INT    0004H  2
-C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 11:12:28 PAGE 52  
+_RDA5807_SetFreq . . . . . . . . . . .  PUBLIC   CODE   PROC     0000H  -----
+  freq_10x . . . . . . . . . . . . . .  AUTO     PDATA  U_INT    0000H  2
+  chan . . . . . . . . . . . . . . . .  AUTO     PDATA  U_INT    0002H  2
+  reg. . . . . . . . . . . . . . . . .  AUTO     PDATA  U_INT    0004H  2
+SendACK. . . . . . . . . . . . . . . .  PUBLIC   CODE   PROC     0000H  -----
+  nack . . . . . . . . . . . . . . . .  AUTO     DATA   BIT      0000H  1
+RecvACK. . . . . . . . . . . . . . . .  PUBLIC   CODE   PROC     0000H  -----
+C51 COMPILER V9.60.0.0   RDA5807                                                           12/13/2026 19:31:14 PAGE 43  
 
 NAME                                    CLASS   MSPACE  TYPE    OFFSET  SIZE
 ====                                    =====   ======  ====    ======  ====
 
 
-Delay50us. . . . . . . . . . . . . . .  PUBLIC   CODE   PROC     0000H  -----
-  i. . . . . . . . . . . . . . . . . .  AUTO     PDATA  U_CHAR   0000H  1
-WS2812_PIN . . . . . . . . . . . . . .  ABSBIT   -----  BIT      0091H  1
-KEY_VOL_UP . . . . . . . . . . . . . .  ABSBIT   -----  BIT      0093H  1
-_WS2812_HSV. . . . . . . . . . . . . .  STATIC   CODE   PROC     0000H  -----
-  hue. . . . . . . . . . . . . . . . .  AUTO     PDATA  U_CHAR   0000H  1
-  val. . . . . . . . . . . . . . . . .  AUTO     PDATA  U_CHAR   0001H  1
-  sec. . . . . . . . . . . . . . . . .  AUTO     PDATA  U_CHAR   0002H  1
-  t. . . . . . . . . . . . . . . . . .  AUTO     PDATA  U_CHAR   0003H  1
-  x. . . . . . . . . . . . . . . . . .  AUTO     PDATA  U_INT    0004H  2
-  r. . . . . . . . . . . . . . . . . .  AUTO     PDATA  U_CHAR   0006H  1
-  g. . . . . . . . . . . . . . . . . .  AUTO     PDATA  U_CHAR   0007H  1
-  b. . . . . . . . . . . . . . . . . .  AUTO     PDATA  U_CHAR   0008H  1
-_RDA5807_SetFreq . . . . . . . . . . .  PUBLIC   CODE   PROC     0000H  -----
-  freq_10x . . . . . . . . . . . . . .  AUTO     PDATA  U_INT    0000H  2
-  tune . . . . . . . . . . . . . . . .  AUTO     PDATA  U_INT    0002H  2
-  datH . . . . . . . . . . . . . . . .  AUTO     PDATA  U_CHAR   0004H  1
-  datL . . . . . . . . . . . . . . . .  AUTO     PDATA  U_CHAR   0005H  1
-KEY_VOL_DOWN . . . . . . . . . . . . .  ABSBIT   -----  BIT      0092H  1
-SendACK. . . . . . . . . . . . . . . .  PUBLIC   CODE   PROC     0000H  -----
-  nack . . . . . . . . . . . . . . . .  AUTO     DATA   BIT      0000H  1
-RecvACK. . . . . . . . . . . . . . . .  PUBLIC   CODE   PROC     0000H  -----
-_WS2812_SetRGB . . . . . . . . . . . .  PUBLIC   CODE   PROC     0000H  -----
-  r. . . . . . . . . . . . . . . . . .  AUTO     PDATA  U_CHAR   0000H  1
-  g. . . . . . . . . . . . . . . . . .  AUTO     PDATA  U_CHAR   0001H  1
-  b. . . . . . . . . . . . . . . . . .  AUTO     PDATA  U_CHAR   0002H  1
-KEY_FREQ_DN. . . . . . . . . . . . . .  ABSBIT   -----  BIT      0096H  1
+RDA5807_Standby. . . . . . . . . . . .  PUBLIC   CODE   PROC     0000H  -----
 _Delay . . . . . . . . . . . . . . . .  PUBLIC   CODE   PROC     0000H  -----
   n. . . . . . . . . . . . . . . . . .  AUTO     PDATA  U_INT    0000H  2
   i. . . . . . . . . . . . . . . . . .  AUTO     PDATA  U_INT    0002H  2
@@ -3265,19 +2617,16 @@ _RDA5807N_ReadRegData. . . . . . . . .  PUBLIC   CODE   PROC     0000H  -----
   result . . . . . . . . . . . . . . .  AUTO     PDATA  U_INT    0003H  2
 uint8. . . . . . . . . . . . . . . . .  TYPEDEF  -----  U_CHAR   -----  1
 PSW. . . . . . . . . . . . . . . . . .  SFR      DATA   U_CHAR   00D0H  1
-_WS2812_SendByte . . . . . . . . . . .  PUBLIC   CODE   PROC     0000H  -----
-  dat. . . . . . . . . . . . . . . . .  AUTO     PDATA  U_CHAR   0000H  1
-  j. . . . . . . . . . . . . . . . . .  AUTO     PDATA  U_CHAR   0001H  1
 
 
 MODULE INFORMATION:   STATIC OVERLAYABLE
-   CODE SIZE        =   1435    ----
+   CODE SIZE        =    816    ----
    CONSTANT SIZE    =   ----    ----
    XDATA SIZE       =   ----    ----
-   PDATA SIZE       =     53    ----
+   PDATA SIZE       =     35    ----
    DATA SIZE        =   ----    ----
    IDATA SIZE       =   ----    ----
-   BIT SIZE         =      2    ----
+   BIT SIZE         =      1    ----
 END OF MODULE INFORMATION.
 
 

@@ -1,4 +1,4 @@
-C51 COMPILER V9.60.0.0   LCD                                                               12/13/2026 11:12:28 PAGE 1   
+C51 COMPILER V9.60.0.0   LCD                                                               12/13/2026 18:41:07 PAGE 1   
 
 
 C51 COMPILER V9.60.0.0, COMPILATION OF MODULE LCD
@@ -62,7 +62,7 @@ line level    source
   50      =1      sbit    IT1         =           TCON^2;
   51      =1      sbit    IE0         =           TCON^1;
   52      =1      sbit    IT0         =           TCON^0;
-C51 COMPILER V9.60.0.0   LCD                                                               12/13/2026 11:12:28 PAGE 2   
+C51 COMPILER V9.60.0.0   LCD                                                               12/13/2026 18:41:07 PAGE 2   
 
   53      =1  
   54      =1  sfr         TMOD        =           0x89;
@@ -126,7 +126,7 @@ line level    source
  112      =1      sbit    RI          =           SCON^0;
  113      =1  
  114      =1  sfr         SBUF        =           0x99;
-C51 COMPILER V9.60.0.0   LCD                                                               12/13/2026 11:12:28 PAGE 3   
+C51 COMPILER V9.60.0.0   LCD                                                               12/13/2026 18:41:07 PAGE 3   
 
  115      =1  
  116      =1  sfr         S2CON       =           0x9a;
@@ -190,7 +190,7 @@ line level    source
  174      =1      #define WKTEN                   0x80
  175      =1  
  176      =1  sfr         S3CON       =           0xac;
-C51 COMPILER V9.60.0.0   LCD                                                               12/13/2026 11:12:28 PAGE 4   
+C51 COMPILER V9.60.0.0   LCD                                                               12/13/2026 18:41:07 PAGE 4   
 
  177      =1      #define S3SM0                   0x80
  178      =1      #define S3ST3                   0x40
@@ -254,7 +254,7 @@ line level    source
  236      =1      #define PX4H                    0x10
  237      =1      #define PPWMBH                  0x08
  238      =1      #define PPWMAH                  0x04
-C51 COMPILER V9.60.0.0   LCD                                                               12/13/2026 11:12:28 PAGE 5   
+C51 COMPILER V9.60.0.0   LCD                                                               12/13/2026 18:41:07 PAGE 5   
 
  239      =1      #define PSPIH                   0x02
  240      =1      #define PS2H                    0x01
@@ -318,7 +318,7 @@ line level    source
  298      =1  sfr         IAP_ADDRL   =           0xc4;
  299      =1  sfr         IAP_CMD     =           0xc5;
  300      =1  sfr         IAP_TRIG    =           0xc6;
-C51 COMPILER V9.60.0.0   LCD                                                               12/13/2026 11:12:28 PAGE 6   
+C51 COMPILER V9.60.0.0   LCD                                                               12/13/2026 18:41:07 PAGE 6   
 
  301      =1  
  302      =1  sfr         IAP_CONTR   =           0xc7;
@@ -382,7 +382,7 @@ line level    source
  360      =1  sfr         T4L         =           0xd3;
  361      =1  sfr         T3H         =           0xd4;
  362      =1  sfr         T3L         =           0xd5;
-C51 COMPILER V9.60.0.0   LCD                                                               12/13/2026 11:12:28 PAGE 7   
+C51 COMPILER V9.60.0.0   LCD                                                               12/13/2026 18:41:07 PAGE 7   
 
  363      =1  sfr         T2H         =           0xd6;
  364      =1  sfr         T2L         =           0xd7;
@@ -446,7 +446,7 @@ line level    source
  422      =1  
  423      =1  sfr         AUXINTIF    =           0xef;
  424      =1      #define INT4IF                  0x40
-C51 COMPILER V9.60.0.0   LCD                                                               12/13/2026 11:12:28 PAGE 8   
+C51 COMPILER V9.60.0.0   LCD                                                               12/13/2026 18:41:07 PAGE 8   
 
  425      =1      #define INT3IF                  0x20
  426      =1      #define INT2IF                  0x10
@@ -510,7 +510,7 @@ line level    source
  484      =1  #define     IRC32KCR                (*(unsigned char volatile xdata *)0xfe04)
  485      =1  #define     MCLKOCR                 (*(unsigned char volatile xdata *)0xfe05)
  486      =1  #define     IRCDB                   (*(unsigned char volatile xdata *)0xfe06)
-C51 COMPILER V9.60.0.0   LCD                                                               12/13/2026 11:12:28 PAGE 9   
+C51 COMPILER V9.60.0.0   LCD                                                               12/13/2026 18:41:07 PAGE 9   
 
  487      =1  #define     IRC48MCR                (*(unsigned char volatile xdata *)0xfe07)
  488      =1  #define     X32KCR                  (*(unsigned char volatile xdata *)0xfe08)
@@ -574,7 +574,7 @@ line level    source
  546      =1  
  547      =1  #define     RTCCR                   (*(unsigned char volatile xdata *)0xfe60)
  548      =1  #define     RTCCFG                  (*(unsigned char volatile xdata *)0xfe61)
-C51 COMPILER V9.60.0.0   LCD                                                               12/13/2026 11:12:28 PAGE 10  
+C51 COMPILER V9.60.0.0   LCD                                                               12/13/2026 18:41:07 PAGE 10  
 
  549      =1  #define     RTCIEN                  (*(unsigned char volatile xdata *)0xfe62)
  550      =1  #define     RTCIF                   (*(unsigned char volatile xdata *)0xfe63)
@@ -638,7 +638,7 @@ line level    source
  608      =1  #define     PWM1_CR1                (*(unsigned char volatile xdata *)0xfec0)
  609      =1  #define     PWM1_CR2                (*(unsigned char volatile xdata *)0xfec1)
  610      =1  #define     PWM1_SMCR               (*(unsigned char volatile xdata *)0xfec2)
-C51 COMPILER V9.60.0.0   LCD                                                               12/13/2026 11:12:28 PAGE 11  
+C51 COMPILER V9.60.0.0   LCD                                                               12/13/2026 18:41:07 PAGE 11  
 
  611      =1  #define     PWM1_ETR                (*(unsigned char volatile xdata *)0xfec3)
  612      =1  #define     PWM1_IER                (*(unsigned char volatile xdata *)0xfec4)
@@ -702,7 +702,7 @@ line level    source
  670      =1  #define     PWM2_ARRL               (*(unsigned char volatile xdata *)0xfef3)
  671      =1  #define     PWM2_RCR                (*(unsigned char volatile xdata *)0xfef4)
  672      =1  #define     PWM2_CCR1               (*(unsigned  int volatile xdata *)0xfef5)
-C51 COMPILER V9.60.0.0   LCD                                                               12/13/2026 11:12:28 PAGE 12  
+C51 COMPILER V9.60.0.0   LCD                                                               12/13/2026 18:41:07 PAGE 12  
 
  673      =1  #define     PWM2_CCR1H              (*(unsigned char volatile xdata *)0xfef5)
  674      =1  #define     PWM2_CCR1L              (*(unsigned char volatile xdata *)0xfef6)
@@ -766,7 +766,7 @@ line level    source
  732      =1  #define     PWMA_CCR4L              (*(unsigned char volatile xdata *)0xfedc)
  733      =1  #define     PWMA_BKR                (*(unsigned char volatile xdata *)0xfedd)
  734      =1  #define     PWMA_DTR                (*(unsigned char volatile xdata *)0xfede)
-C51 COMPILER V9.60.0.0   LCD                                                               12/13/2026 11:12:28 PAGE 13  
+C51 COMPILER V9.60.0.0   LCD                                                               12/13/2026 18:41:07 PAGE 13  
 
  735      =1  #define     PWMA_OISR               (*(unsigned char volatile xdata *)0xfedf)
  736      =1  
@@ -830,7 +830,7 @@ line level    source
  794      =1  #define     P5INTF                  (*(unsigned char volatile xdata *)0xfd15)
  795      =1  #define     P6INTF                  (*(unsigned char volatile xdata *)0xfd16)
  796      =1  #define     P7INTF                  (*(unsigned char volatile xdata *)0xfd17)
-C51 COMPILER V9.60.0.0   LCD                                                               12/13/2026 11:12:28 PAGE 14  
+C51 COMPILER V9.60.0.0   LCD                                                               12/13/2026 18:41:07 PAGE 14  
 
  797      =1  #define     P0IM0                   (*(unsigned char volatile xdata *)0xfd20)
  798      =1  #define     P1IM0                   (*(unsigned char volatile xdata *)0xfd21)
@@ -894,7 +894,7 @@ line level    source
  856      =1  
  857      =1  #define     CHIPID                  ( (unsigned char volatile xdata *)0xfde0)
  858      =1  
-C51 COMPILER V9.60.0.0   LCD                                                               12/13/2026 11:12:28 PAGE 15  
+C51 COMPILER V9.60.0.0   LCD                                                               12/13/2026 18:41:07 PAGE 15  
 
  859      =1  #define     CHIPID0                 (*(unsigned char volatile xdata *)0xfde0)
  860      =1  #define     CHIPID1                 (*(unsigned char volatile xdata *)0xfde1)
@@ -958,7 +958,7 @@ line level    source
  918      =1  #define     COM4_DA_L               (*(unsigned char volatile xdata *)0xfb14)
  919      =1  #define     COM5_DA_L               (*(unsigned char volatile xdata *)0xfb15)
  920      =1  #define     COM6_DA_L               (*(unsigned char volatile xdata *)0xfb16)
-C51 COMPILER V9.60.0.0   LCD                                                               12/13/2026 11:12:28 PAGE 16  
+C51 COMPILER V9.60.0.0   LCD                                                               12/13/2026 18:41:07 PAGE 16  
 
  921      =1  #define     COM7_DA_L               (*(unsigned char volatile xdata *)0xfb17)
  922      =1  #define     COM0_DA_H               (*(unsigned char volatile xdata *)0xfb18)
@@ -1022,7 +1022,7 @@ line level    source
  980      =1  #define     TSTH05H                 (*(unsigned char volatile xdata *)0xfb5a)
  981      =1  #define     TSTH05L                 (*(unsigned char volatile xdata *)0xfb5b)
  982      =1  #define     TSTH06                  (*(unsigned int  volatile xdata *)0xfb5c)
-C51 COMPILER V9.60.0.0   LCD                                                               12/13/2026 11:12:28 PAGE 17  
+C51 COMPILER V9.60.0.0   LCD                                                               12/13/2026 18:41:07 PAGE 17  
 
  983      =1  #define     TSTH06H                 (*(unsigned char volatile xdata *)0xfb5c)
  984      =1  #define     TSTH06L                 (*(unsigned char volatile xdata *)0xfb5d)
@@ -1086,7 +1086,7 @@ line level    source
 1042      =1  #define     C3SEGV0                 (*(unsigned char volatile xdata *)0xfba8)
 1043      =1  #define     C3SEGV1                 (*(unsigned char volatile xdata *)0xfba9)
 1044      =1  #define     C3SEGV2                 (*(unsigned char volatile xdata *)0xfbaa)
-C51 COMPILER V9.60.0.0   LCD                                                               12/13/2026 11:12:28 PAGE 18  
+C51 COMPILER V9.60.0.0   LCD                                                               12/13/2026 18:41:07 PAGE 18  
 
 1045      =1  #define     C3SEGV3                 (*(unsigned char volatile xdata *)0xfbab)
 1046      =1  #define     C3SEGV4                 (*(unsigned char volatile xdata *)0xfbac)
@@ -1150,7 +1150,7 @@ line level    source
 1104      =1  #define     DMA_UR1R_CR             (*(unsigned char volatile xdata *)0xfa39)
 1105      =1  #define     DMA_UR1R_STA            (*(unsigned char volatile xdata *)0xfa3a)
 1106      =1  #define     DMA_UR1R_AMT            (*(unsigned char volatile xdata *)0xfa3b)
-C51 COMPILER V9.60.0.0   LCD                                                               12/13/2026 11:12:28 PAGE 19  
+C51 COMPILER V9.60.0.0   LCD                                                               12/13/2026 18:41:07 PAGE 19  
 
 1107      =1  #define     DMA_UR1R_DONE           (*(unsigned char volatile xdata *)0xfa3c)
 1108      =1  #define     DMA_UR1R_RXAH           (*(unsigned char volatile xdata *)0xfa3d)
@@ -1214,7 +1214,7 @@ line level    source
 1166      =1  #define     DMA_LCM_ITVL            (*(unsigned char volatile xdata *)0xfa7f)
 1167      =1  
 1168      =1  #define     DMA_M2M_AMTH            (*(unsigned char volatile xdata *)0xfa80)
-C51 COMPILER V9.60.0.0   LCD                                                               12/13/2026 11:12:28 PAGE 20  
+C51 COMPILER V9.60.0.0   LCD                                                               12/13/2026 18:41:07 PAGE 20  
 
 1169      =1  #define     DMA_M2M_DONEH           (*(unsigned char volatile xdata *)0xfa81)
 1170      =1  #define     DMA_ADC_AMTH            (*(unsigned char volatile xdata *)0xfa82)
@@ -1278,7 +1278,7 @@ line level    source
 1228      =1  #define     DMA_QSPI_CR             (*(unsigned char volatile xdata *)0xfad1)
 1229      =1  #define     DMA_QSPI_STA            (*(unsigned char volatile xdata *)0xfad2)
 1230      =1  #define     DMA_QSPI_AMT            (*(unsigned char volatile xdata *)0xfad3)
-C51 COMPILER V9.60.0.0   LCD                                                               12/13/2026 11:12:28 PAGE 21  
+C51 COMPILER V9.60.0.0   LCD                                                               12/13/2026 18:41:07 PAGE 21  
 
 1231      =1  #define     DMA_QSPI_DONE           (*(unsigned char volatile xdata *)0xfad4)
 1232      =1  #define     DMA_QSPI_TXAH           (*(unsigned char volatile xdata *)0xfad5)
@@ -1342,7 +1342,7 @@ line level    source
 1290      =1  #define     PWMA_CCMR6X             (*(unsigned char volatile xdata *)0xf93f)
 1291      =1  #define     PWMA_CCR5H              (*(unsigned char volatile xdata *)0xf940)
 1292      =1  #define     PWMA_CCR5L              (*(unsigned char volatile xdata *)0xf941)
-C51 COMPILER V9.60.0.0   LCD                                                               12/13/2026 11:12:28 PAGE 22  
+C51 COMPILER V9.60.0.0   LCD                                                               12/13/2026 18:41:07 PAGE 22  
 
 1293      =1  #define     PWMA_CCR5X              (*(unsigned char volatile xdata *)0xf942)
 1294      =1  #define     PWMA_CCR6H              (*(unsigned char volatile xdata *)0xf943)
@@ -1406,7 +1406,7 @@ line level    source
 1352      =1  #define     INDEX                   (USBBASE + 14)
 1353      =1  #define     INMAXP                  (USBBASE + 16)
 1354      =1  #define     CSR0                    (USBBASE + 17)
-C51 COMPILER V9.60.0.0   LCD                                                               12/13/2026 11:12:28 PAGE 23  
+C51 COMPILER V9.60.0.0   LCD                                                               12/13/2026 18:41:07 PAGE 23  
 
 1355      =1  #define     SSUEND                  0x80
 1356      =1  #define     SOPRDY                  0x40
@@ -1470,7 +1470,7 @@ line level    source
 1414      =1  #define     ADC_VECTOR              5       //002BH
 1415      =1  #define     LVD_VECTOR              6       //0033H
 1416      =1  #define     UART2_VECTOR            8       //0043H
-C51 COMPILER V9.60.0.0   LCD                                                               12/13/2026 11:12:28 PAGE 24  
+C51 COMPILER V9.60.0.0   LCD                                                               12/13/2026 18:41:07 PAGE 24  
 
 1417      =1  #define     SPI_VECTOR              9       //004BH
 1418      =1  #define     INT2_VECTOR             10      //0053H
@@ -1534,7 +1534,7 @@ line level    source
 1476      =1  #define NOP9()  NOP8(),NOP1()
 1477      =1  #define NOP10() NOP9(),NOP1()
 1478      =1  #define NOP11() NOP10(),NOP1()
-C51 COMPILER V9.60.0.0   LCD                                                               12/13/2026 11:12:28 PAGE 25  
+C51 COMPILER V9.60.0.0   LCD                                                               12/13/2026 18:41:07 PAGE 25  
 
 1479      =1  #define NOP12() NOP11(),NOP1()
 1480      =1  #define NOP13() NOP12(),NOP1()
@@ -1598,7 +1598,7 @@ line level    source
   23      =1  extern unsigned long _lror_    (unsigned long, unsigned char);
   24      =1  extern unsigned char _crol_    (unsigned char, unsigned char);
   25      =1  extern unsigned int  _irol_    (unsigned int,  unsigned char);
-C51 COMPILER V9.60.0.0   LCD                                                               12/13/2026 11:12:28 PAGE 26  
+C51 COMPILER V9.60.0.0   LCD                                                               12/13/2026 18:41:07 PAGE 26  
 
   26      =1  extern unsigned long _lrol_    (unsigned long, unsigned char);
   27      =1  extern unsigned char _chkfloat_(float);
@@ -1662,7 +1662,7 @@ line level    source
   41      =1   0x00,0x00,0xC0,0x38,0xE0,0x00,0x00,0x00,0x20,0x3C,0x23,0x02,0x02,0x27,0x38,0x20,//A 33
   42      =1   0x08,0xF8,0x88,0x88,0x88,0x70,0x00,0x00,0x20,0x3F,0x20,0x20,0x20,0x11,0x0E,0x00,//B 34
   43      =1   0xC0,0x30,0x08,0x08,0x08,0x08,0x38,0x00,0x07,0x18,0x20,0x20,0x20,0x10,0x08,0x00,//C 35
-C51 COMPILER V9.60.0.0   LCD                                                               12/13/2026 11:12:28 PAGE 27  
+C51 COMPILER V9.60.0.0   LCD                                                               12/13/2026 18:41:07 PAGE 27  
 
   44      =1   0x08,0xF8,0x08,0x08,0x08,0x10,0xE0,0x00,0x20,0x3F,0x20,0x20,0x20,0x10,0x0F,0x00,//D 36
   45      =1   0x08,0xF8,0x88,0x88,0xE8,0x08,0x10,0x00,0x20,0x3F,0x20,0x20,0x23,0x20,0x18,0x00,//E 37
@@ -1726,7 +1726,7 @@ line level    source
  103      =1  };
  104      =1  //unsigned char code F16x16[]={
  105      =1  
-C51 COMPILER V9.60.0.0   LCD                                                               12/13/2026 11:12:28 PAGE 28  
+C51 COMPILER V9.60.0.0   LCD                                                               12/13/2026 18:41:07 PAGE 28  
 
  106      =1  //};
    4          #include "lcd.h"
@@ -1790,7 +1790,7 @@ line level    source
   55          /* DC=0 写命令, DC=1 写数据, CS 全程保持低！ */
   56          void ST7567_WriteCmd(uchar cmd) {
   57   1          LCD_DC = 0;
-C51 COMPILER V9.60.0.0   LCD                                                               12/13/2026 11:12:28 PAGE 29  
+C51 COMPILER V9.60.0.0   LCD                                                               12/13/2026 18:41:07 PAGE 29  
 
   58   1          ST7567_WriteByte(cmd);
   59   1      }
@@ -1854,7 +1854,7 @@ line level    source
  117   1          delay_us(22);
  118   1          ST7567_WriteCmd(0x2E);   // Step2: Regulator on
  119   1          delay_us(22);
-C51 COMPILER V9.60.0.0   LCD                                                               12/13/2026 11:12:28 PAGE 30  
+C51 COMPILER V9.60.0.0   LCD                                                               12/13/2026 18:41:07 PAGE 30  
 
  120   1          ST7567_WriteCmd(0x2F);   // Step3: Follower on
  121   1          delay_ms(5);
@@ -1918,7 +1918,7 @@ line level    source
  177   1         for(y=0;y<8;y++)
  178   1            {
  179   2               ST7567_WriteCmd(0xb0+y);//页地址
-C51 COMPILER V9.60.0.0   LCD                                                               12/13/2026 11:12:28 PAGE 31  
+C51 COMPILER V9.60.0.0   LCD                                                               12/13/2026 18:41:07 PAGE 31  
 
  180   2               ST7567_WriteCmd(0x00+4);//低地址
  181   2               ST7567_WriteCmd(0x10);//高地址
@@ -1927,7 +1927,7 @@ line level    source
  184   2            }
  185   1        }
  186          
-C51 COMPILER V9.60.0.0   LCD                                                               12/13/2026 11:12:28 PAGE 32  
+C51 COMPILER V9.60.0.0   LCD                                                               12/13/2026 18:41:07 PAGE 32  
 
 ASSEMBLY LISTING OF GENERATED OBJECT CODE
 
@@ -1991,7 +1991,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
              ; FUNCTION _delay_ms (END)
 
              ; FUNCTION _ST7567_WriteByte (BEGIN)
-C51 COMPILER V9.60.0.0   LCD                                                               12/13/2026 11:12:28 PAGE 33  
+C51 COMPILER V9.60.0.0   LCD                                                               12/13/2026 18:41:07 PAGE 33  
 
                                            ; SOURCE LINE # 40
 ;---- Variable 'dat' assigned to Register 'R7' ----
@@ -2055,7 +2055,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
                                            ; SOURCE LINE # 58
 0002 120000      R     LCALL   _ST7567_WriteByte
                                            ; SOURCE LINE # 59
-C51 COMPILER V9.60.0.0   LCD                                                               12/13/2026 11:12:28 PAGE 34  
+C51 COMPILER V9.60.0.0   LCD                                                               12/13/2026 18:41:07 PAGE 34  
 
 0005 22                RET     
              ; FUNCTION _ST7567_WriteCmd (END)
@@ -2119,7 +2119,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
 001D 7E00              MOV     R6,#00H
 001F 120000      R     LCALL   _delay_ms
                                            ; SOURCE LINE # 97
-C51 COMPILER V9.60.0.0   LCD                                                               12/13/2026 11:12:28 PAGE 35  
+C51 COMPILER V9.60.0.0   LCD                                                               12/13/2026 18:41:07 PAGE 35  
 
 0022 7FAE              MOV     R7,#0AEH
 0024 120000      R     LCALL   _ST7567_WriteCmd
@@ -2183,7 +2183,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
 0084 120000      R     LCALL   _ST7567_WriteCmd
                                            ; SOURCE LINE # 126
 0087 22                RET     
-C51 COMPILER V9.60.0.0   LCD                                                               12/13/2026 11:12:28 PAGE 36  
+C51 COMPILER V9.60.0.0   LCD                                                               12/13/2026 18:41:07 PAGE 36  
 
              ; FUNCTION ST7567_Init (END)
 
@@ -2247,7 +2247,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
 001E 75F010            MOV     B,#010H
 0021 EA                MOV     A,R2
 0022 A4                MUL     AB
-C51 COMPILER V9.60.0.0   LCD                                                               12/13/2026 11:12:28 PAGE 37  
+C51 COMPILER V9.60.0.0   LCD                                                               12/13/2026 18:41:07 PAGE 37  
 
 0023 2D                ADD     A,R5
 0024 F582              MOV     DPL,A
@@ -2311,7 +2311,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
 0076 5047              JNC     ?C0029
                                            ; SOURCE LINE # 149
                                            ; SOURCE LINE # 150
-C51 COMPILER V9.60.0.0   LCD                                                               12/13/2026 11:12:28 PAGE 38  
+C51 COMPILER V9.60.0.0   LCD                                                               12/13/2026 18:41:07 PAGE 38  
 
 0078 300022      R     JNB     b,?C0027
                                            ; SOURCE LINE # 151
@@ -2375,7 +2375,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
 0007 08                INC     R0
 0008 ED                MOV     A,R5
 0009 F2                MOVX    @R0,A
-C51 COMPILER V9.60.0.0   LCD                                                               12/13/2026 11:12:28 PAGE 39  
+C51 COMPILER V9.60.0.0   LCD                                                               12/13/2026 18:41:07 PAGE 39  
 
 000A 08                INC     R0
 000B 120000      E     LCALL   ?C?PSTPDATA
@@ -2439,7 +2439,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
              ; FUNCTION LCD_Clear (BEGIN)
                                            ; SOURCE LINE # 175
                                            ; SOURCE LINE # 177
-C51 COMPILER V9.60.0.0   LCD                                                               12/13/2026 11:12:28 PAGE 40  
+C51 COMPILER V9.60.0.0   LCD                                                               12/13/2026 18:41:07 PAGE 40  
 
 ;---- Variable 'y' assigned to Register 'R5' ----
 0000 E4                CLR     A
@@ -2489,7 +2489,7 @@ ASSEMBLY LISTING OF GENERATED OBJECT CODE
 0034 22                RET     
              ; FUNCTION LCD_Clear (END)
 
-C51 COMPILER V9.60.0.0   LCD                                                               12/13/2026 11:12:28 PAGE 41  
+C51 COMPILER V9.60.0.0   LCD                                                               12/13/2026 18:41:07 PAGE 41  
 
 NAME                                    CLASS   MSPACE  TYPE    OFFSET  SIZE
 ====                                    =====   ======  ====    ======  ====
@@ -2553,7 +2553,7 @@ PSW. . . . . . . . . . . . . . . . . .  SFR      DATA   U_CHAR   00D0H  1
 
 MODULE INFORMATION:   STATIC OVERLAYABLE
    CODE SIZE        =    632    ----
-C51 COMPILER V9.60.0.0   LCD                                                               12/13/2026 11:12:28 PAGE 42  
+C51 COMPILER V9.60.0.0   LCD                                                               12/13/2026 18:41:07 PAGE 42  
 
    CONSTANT SIZE    =   1520    ----
    XDATA SIZE       =   ----    ----

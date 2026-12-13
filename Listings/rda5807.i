@@ -8,19 +8,20 @@
  
  
  
- void RDA5807N_SeekUp(void);  
- void RDA5807N_SeekDown(void);  
- void rda5807_init(void);
+ void rda5807_init(unsigned int freq_10x, unsigned char vol);  
+ void RDA5807N_PowerOn(void);         
+ void RDA5807_Standby(void);          
+ void RDA5807N_SeekUp(void);          
+ void RDA5807N_SeekDown(void);        
+ void RDA5807_SetFreq(unsigned int freq_10x);     
+ void RDA5807_SetVolume(unsigned char vol);       
  
  unsigned int RDA5807_GetFreq(void);
  unsigned char RDA5807_GetVolume(void);
  unsigned char RDA5807_GetRSSI(void);   
  bit RDA5807_SeekBusy(void);            
  
- void Key_Scan(void);           
  void Delay(unsigned int ms);   
- 
- void WS2812_Effect(bit seeking);  
  
  
 #line 4 "rda5807.c" /0
@@ -1596,24 +1597,8 @@
  
  
  
- 
- 
  typedef unsigned char uint8;
  typedef unsigned short int uint16;
- 
- sbit WS2812_PIN = P1^1; 
- 
- 
- sbit KEY_VOL_UP   = P1^3;
- sbit KEY_VOL_DOWN = P1^2;
- sbit KEY_FREQ_UP  = P1^7;
- sbit KEY_FREQ_DN  = P1^6;
- sbit KEY_POWER  = P5^4;
- 
- 
- 
- uint8 current_volume = 10;   
- uint16 current_freq  = 986;  
  
  
  void Wait() { while (!((*(unsigned char volatile xdata *)0xfe82) & 0x40)); (*(unsigned char volatile xdata *)0xfe82) &= ~0x40; }
@@ -1637,7 +1622,6 @@
  }
  
  
- void Delay50us(void) { unsigned char i = 125; while (--i); }
  void Delay1ms(void) { unsigned char i, j; i = 26; j = 247; do { while (--j); } while (--i); }
  void Delay(uint16 n) { uint16 i; for (i = 0; i < n; i++) Delay1ms(); }
  
@@ -1648,33 +1632,43 @@
  SendData(RegAddr); RecvACK();
  SendData(DATH); RecvACK();
  SendData(DATL); RecvACK();
- Stop(); 
+ Stop();
  }
  
  void RDA5807N_PowerOn(void)
  {
- RDA5807N_SendRegData(0x22, 0x02, 0xD0, 0x01); 
+ RDA5807N_SendRegData(0x22, 0x02, 0xD0, 0x01);
  Delay(70);
  RDA5807N_SendRegData(0x22, 0x04, 0x00, 0x10);  
  Delay(70);
- RDA5807N_SendRegData(0x22, 0x05, 0x88, (0x80 | current_volume)); 
  }
+ 
+ 
+ void RDA5807_Standby(void)
+ {
+ RDA5807N_SendRegData(0x22, 0x02, 0x00, 0x00);
+ }
+ 
  
  
  void RDA5807_SetFreq(uint16 freq_10x)
  {
- uint16 tune = (freq_10x * 4) - 8750;  
- uint8 datH = 0x40 | (tune >> 8);      
- uint8 datL = tune & 0xFF;
- RDA5807N_SendRegData(0x22, 0x03, datH, datL);
+ uint16 chan;
+ uint16 reg;
+ 
+ if (freq_10x < 760)  freq_10x = 760;
+ if (freq_10x > 1080) freq_10x = 1080;
+ chan = freq_10x - 760;
+ reg  = ((chan & 0x03FF) << 6) | 0x0018;  
+ RDA5807N_SendRegData(0x22, 0x03, (uint8)(reg >> 8), (uint8)reg);
  }
  
  
  void RDA5807_SetVolume(uint8 vol)
  {
- if(vol > 15) vol = 15;
+ if (vol > 15) vol = 15;
  
- RDA5807N_SendRegData(0x22, 0x05, 0x88, (0x80 | vol)); 
+ RDA5807N_SendRegData(0x22, 0x05, 0x88, (0x80 | vol));
  }
  
  void RDA5807N_SeekUp(void)  
@@ -1686,51 +1680,6 @@
  {
  RDA5807N_SendRegData(0x22,0x02,0xD3-2,0x01);
  }
- 
- 
- void WS2812_SendByte(unsigned char dat)
- {
- unsigned char j;
- for (j = 0; j < 8; j++)
- {
- if (dat & 0x80) 
- {
- WS2812_PIN = 1;
- _nop_(); _nop_(); _nop_(); _nop_(); _nop_(); _nop_(); _nop_();
- _nop_(); _nop_(); _nop_(); _nop_(); _nop_(); _nop_(); _nop_();
- WS2812_PIN = 0;
- _nop_(); _nop_(); _nop_(); _nop_(); _nop_(); _nop_();
- _nop_(); _nop_(); _nop_(); _nop_(); _nop_();
- }
- else 
- {
- WS2812_PIN = 1;
- _nop_(); _nop_(); _nop_(); _nop_(); _nop_(); _nop_();
- WS2812_PIN = 0;
- _nop_(); _nop_(); _nop_(); _nop_(); _nop_(); _nop_(); _nop_();
- _nop_(); _nop_(); _nop_(); _nop_(); _nop_(); _nop_(); _nop_(); _nop_();
- }
- dat <<= 1;
- }
- }
- 
- void WS2812_SetRGB(unsigned char r, unsigned char g, unsigned char b)
- {
- WS2812_PIN = 0; Delay50us();
- WS2812_SendByte(g); WS2812_SendByte(r); WS2812_SendByte(b);
- }
- 
- 
- void Key_Scan()
- {
- 
- if (KEY_VOL_UP == 0) { Delay(5); if (KEY_VOL_UP == 0) { if(current_volume < 15) { current_volume++; RDA5807_SetVolume(current_volume); } } }
- if (KEY_VOL_DOWN == 0) { Delay(5); if (KEY_VOL_DOWN == 0) { if(current_volume > 0) { current_volume--; RDA5807_SetVolume(current_volume); } } }
- 
- if (KEY_FREQ_UP == 0) { Delay(5); if (KEY_FREQ_UP == 0)  RDA5807N_SeekUp();  }
- if (KEY_FREQ_DN == 0) { Delay(5); if (KEY_FREQ_DN == 0)  RDA5807N_SeekDown(); }
- }
- 
  
  
  
@@ -1765,9 +1714,9 @@
  
  
  
- freq_10x = 875 + channel; 
+ freq_10x = 760 + channel;
  
- return freq_10x; 
+ return freq_10x;
  }
  
  
@@ -1782,27 +1731,6 @@
  }
  
  
- 
- 
- void rda5807_init(void)
- {
- P1M0 = 0x00; P1M1 = 0x00;  
- P3M0 = 0x00; P3M1 = 0x00;
- P5M0 = 0x00; P5M1 = 0x00; 
- 
- P_SW2 = 0x80; 
-  (*(unsigned char volatile xdata *)0xfe80) = 0xCE;  
- 
- RDA5807N_PowerOn(); 
- Delay(60);
- RDA5807N_SeekUp();
- 
- WS2812_SetRGB(0, 0, 0); 
- 
- 
- }
- 
- 
  unsigned char RDA5807_GetRSSI(void) {
  return (unsigned char)(RDA5807N_ReadRegData(0x0B) >> 9);
  }
@@ -1813,45 +1741,17 @@
  }
  
  
- static unsigned char fx_hue = 0, fx_breath = 0;
- 
- 
- static void WS2812_HSV(unsigned char hue, unsigned char val)
+ void rda5807_init(uint16 freq_10x, uint8 vol)
  {
- unsigned char sec = hue / 43;
- unsigned char t   = hue % 43;
- unsigned int  x   = ((unsigned int)t * 256) / 43;   
- unsigned char r, g, b;
+ P1M0 = 0x00; P1M1 = 0x00;  
+ P3M0 = 0x00; P3M1 = 0x00;
+ P5M0 = 0x00; P5M1 = 0x00;
  
- switch (sec) {
- case 0: r = 255;       g = x;         b = 0;   break;  
- case 1: r = 255 - x;   g = 255;       b = 0;   break;  
- case 2: r = 0;         g = 255;       b = x;   break;  
- case 3: r = 0;         g = 255 - x;   b = 255; break;  
- case 4: r = x;         g = 0;         b = 255; break;  
- default: r = 255;      g = 0;         b = 255 - x; break;  
- }
+ P_SW2 = 0x80;
+  (*(unsigned char volatile xdata *)0xfe80) = 0xCE;  
  
- WS2812_SetRGB((unsigned char)(((unsigned int)r * val) >> 9),
- (unsigned char)(((unsigned int)g * val) >> 9),
- (unsigned char)(((unsigned int)b * val) >> 9));
- }
- 
- 
- 
- 
- void WS2812_Effect(bit seeking)
- {
- unsigned char val;
- 
- if (seeking) {
- fx_hue += 40;                        
- val = 255;
- } else {
- fx_hue += 3;                         
- fx_breath += 2;                      
- if (fx_breath < 128) val = fx_breath << 1;
- else                 val = (255 - fx_breath) << 1;
- }
- WS2812_HSV(fx_hue, val);
+ RDA5807N_PowerOn();
+ Delay(60);
+ RDA5807_SetFreq(freq_10x);
+ RDA5807_SetVolume(vol);
  }
