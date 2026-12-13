@@ -1,0 +1,82 @@
+C51 COMPILER V9.60.0.0   IIC                                                               09/13/2024 22:43:35 PAGE 1   
+
+
+C51 COMPILER V9.60.0.0, COMPILATION OF MODULE IIC
+OBJECT MODULE PLACED IN .\Objects\iic.obj
+COMPILER INVOKED BY: C:\Keil_v5\C51\BIN\C51.EXE iic.c OPTIMIZE(8,SPEED) BROWSE DEBUG OBJECTEXTEND PRINT(.\Listings\iic.l
+                    -st) TABS(2) OBJECT(.\Objects\iic.obj)
+
+line level    source
+
+   1          #include "iic.h"
+   2          
+   3          void Wait() {
+   4   1        while (!(I2CMSST & 0x40));
+   5   1        I2CMSST &= ~0x40;
+   6   1      }
+   7          void Start() {
+   8   1        I2CMSCR = 0x01; //?? START ??
+   9   1        Wait();
+  10   1      }
+  11          
+  12          void SendData(char dat) {
+  13   1        I2CTXD = dat; //?????????
+  14   1        I2CMSCR = 0x02; //?? SEND ??
+  15   1        Wait();
+  16   1      }
+  17          void RecvACK() {
+  18   1        I2CMSCR = 0x03; //??? ACK ??
+  19   1        Wait();
+  20   1      }
+  21          
+  22          char RecvData() {
+  23   1      I2CMSCR = 0x04; //?? RECV ??
+  24   1      Wait();
+  25   1      return I2CRXD
+  26   1      ;
+  27   1      }
+  28          void SendACK() {
+  29   1      I2CMSST = 0x00; //?? ACK ??
+  30   1      I2CMSCR = 0x05; //?? ACK ??
+  31   1      Wait();
+  32   1      }
+  33          
+  34          void SendNAK() {
+  35   1      I2CMSST = 0x01; //?? NAK ??
+  36   1      I2CMSCR = 0x05; //?? ACK ??
+  37   1      Wait();
+  38   1      }
+  39          void Stop() {
+  40   1      I2CMSCR = 0x06; //?? STOP ??
+  41   1      Wait();
+  42   1      }
+  43          
+  44          void iic_write(u8 device_address,u8 iic_address, u16 d) {
+  45   1        Start(); //??????
+  46   1        SendData(device_address); //??????+???
+  47   1        RecvACK();
+  48   1        SendData(iic_address); //?????????
+  49   1        RecvACK();
+  50   1        SendData(d>>8&0xff); //?????????
+  51   1        RecvACK();
+  52   1        SendData(d&0xff); //?????????
+  53   1        RecvACK();
+  54   1        
+C51 COMPILER V9.60.0.0   IIC                                                               09/13/2024 22:43:35 PAGE 2   
+
+  55   1        Stop();
+  56   1      } 
+
+
+MODULE INFORMATION:   STATIC OVERLAYABLE
+   CODE SIZE        =    132    ----
+   CONSTANT SIZE    =   ----    ----
+   XDATA SIZE       =   ----    ----
+   PDATA SIZE       =   ----    ----
+   DATA SIZE        =   ----    ----
+   IDATA SIZE       =   ----    ----
+   BIT SIZE         =   ----    ----
+END OF MODULE INFORMATION.
+
+
+C51 COMPILATION COMPLETE.  0 WARNING(S),  0 ERROR(S)
